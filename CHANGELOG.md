@@ -19,6 +19,9 @@ All notable user-facing changes to this project are documented in this file.
 #### flinkboot-core
 - **Case-Sensitive YAML Property Keys**: Disabled `MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES` in `YamlParser` and restored exact key casing in `MergeProcessor`. Configuration property keys must now match their canonical casing (enum values remain case-insensitive), preventing case-sensitive `Map<String, ?>` entries from being rejected or overwritten during YAML merging while keeping `permitOverride=false` strictly enforced.
 
+#### flinkboot-fluss
+- **Remove `FlussStartupMode.fromTimestamp(long)` (#489)**: Removed the `FlussStartupMode.fromTimestamp(long)` static helper from the public configuration enum; `OffsetsInitializerMapper` now constructs `OffsetsInitializer.timestamp(...)` directly for `FlussStartupMode.TIMESTAMP`.
+
 ### 🟢 Features & Enhancements
 
 #### flinkboot-test
@@ -47,7 +50,6 @@ All notable user-facing changes to this project are documented in this file.
 
 #### flinkboot-fluss
 - **Apply `config.properties()` Last in `FlussSourceFactory` and `FlussSinkFactory` (#441)**: Moved `.setFlussConfig(...)` in `FlussSourceFactory.supplyBuilderFor` and `.setOptions(config.properties())` in `FlussSinkFactory.supplyBuilderFor` to the end of their respective builder chains so explicit Flinkboot configuration is applied first and the generic properties escape hatch behaves consistently with Kafka factories.
-- **Reject Negative Fluss Startup Timestamps (#442)**: `FlussStartupMode.fromTimestamp` now rejects negative timestamps with `IllegalArgumentException`; zero and positive timestamps keep their existing behavior.
 
 ---
 

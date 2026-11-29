@@ -2,6 +2,7 @@ package com.flinkboot.fluss.internal;
 
 import com.flinkboot.fluss.api.properties.source.FlussSourceProperties;
 import com.flinkboot.fluss.api.properties.source.FlussStartupMode;
+import org.apache.fluss.client.initializer.OffsetsInitializer;
 import org.apache.fluss.client.initializer.TimestampOffsetsInitializer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,9 @@ import java.util.NoSuchElementException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @DisplayName("OffsetsInitializerMapper")
 class OffsetsInitializerMapperTest {
@@ -64,7 +68,12 @@ class OffsetsInitializerMapperTest {
             1700000000000L,
             Map.of()
         );
-        assertInstanceOf(TimestampOffsetsInitializer.class, OffsetsInitializerMapper.map(config));
+        var initializer = assertInstanceOf(TimestampOffsetsInitializer.class, OffsetsInitializerMapper.map(config));
+        var retriever = mock(OffsetsInitializer.BucketOffsetsRetriever.class);
+        when(retriever.offsetsFromTimestamp(null, List.of(), 1700000000000L)).thenReturn(Map.of(0, 42L));
+
+        assertEquals(Map.of(0, 42L), initializer.getBucketOffsets(null, List.of(), retriever));
+        verify(retriever).offsetsFromTimestamp(null, List.of(), 1700000000000L);
     }
 
     @Test
