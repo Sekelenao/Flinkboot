@@ -981,6 +981,45 @@ class KafkaSourcePropertiesTest {
                     && v.getMessage().contains("topic 'topic-a' partition 0")))
             );
         }
+
+        @Test
+        @DisplayName("Should report field violations cleanly when partition or offset is null under OFFSETS strategy")
+        void shouldReportFieldViolationsWhenPartitionOrOffsetIsNull() {
+            var starting = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", null, 10L)),
+                KafkaOffsetResetStrategy.EARLIEST
+            );
+            var stopping = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", 0, null)),
+                KafkaOffsetResetStrategy.LATEST
+            );
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                starting,
+                KafkaBoundedness.BOUNDED,
+                stopping,
+                null
+            );
+
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(2, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("starting-offsets.partitions[0].partition"))),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("stopping-offsets.partitions[0].offset")))
+            );
+        }
     }
 
     @Nested

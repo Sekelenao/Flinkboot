@@ -36,7 +36,7 @@ public final class KafkaOffsetPartitionRangeRule implements ValidationRule<Kafka
 
         var startingOffsetsByPartition = new HashMap<TopicPartition, Long>(startingPartitions.size());
         for (var entry : startingPartitions) {
-            if (entry == null || entry.topic() == null) {
+            if (entry == null || !entry.hasCompleteCoordinates()) {
                 continue;
             }
             startingOffsetsByPartition.putIfAbsent(
@@ -46,7 +46,7 @@ public final class KafkaOffsetPartitionRangeRule implements ValidationRule<Kafka
         }
 
         for (var entry : stoppingPartitions) {
-            if (entry == null || entry.topic() == null) {
+            if (entry == null || !entry.hasCompleteCoordinates()) {
                 continue;
             }
             var startOffset = startingOffsetsByPartition.get(new TopicPartition(entry.topic(), entry.partition()));

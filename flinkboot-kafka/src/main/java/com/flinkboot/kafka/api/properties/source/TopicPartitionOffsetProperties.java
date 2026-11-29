@@ -73,6 +73,15 @@ public final class TopicPartitionOffsetProperties implements Serializable {
         return offset;
     }
 
+    /**
+     * Returns whether topic, partition, and offset are all non-null.
+     *
+     * @return {@code true} if all coordinates are present
+     */
+    public boolean hasCompleteCoordinates() {
+        return topic != null && partition != null && offset != null;
+    }
+
     @Override
     @Generated
     public boolean equals(Object other) {

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -172,6 +173,57 @@ class KafkaOffsetPartitionRangeRuleTest {
             Optional.of(new PropertyViolation(
                 "stopping-offsets",
                 "stopping-offsets.partitions offset must be greater than or equal to starting-offsets.partitions offset for topic 't1' partition 1"
+            )),
+            rule.check(sourceWithOffsets(starting, stopping))
+        );
+    }
+
+    @Test
+    @DisplayName("Should skip null entries and incomplete partition coordinates without throwing")
+    void shouldSkipNullAndIncompleteEntries() {
+        var starting = new KafkaOffsetProperties(
+            KafkaOffsetInitializer.OFFSETS,
+            null,
+            Arrays.asList(
+                null,
+                new TopicPartitionOffsetProperties(null, 0, 100L),
+                new TopicPartitionOffsetProperties("t1", null, 100L),
+                new TopicPartitionOffsetProperties("t1", 0, null),
+                new TopicPartitionOffsetProperties("t1", 1, 10L)
+            ),
+            KafkaOffsetResetStrategy.EARLIEST
+        );
+        var stopping = new KafkaOffsetProperties(
+            KafkaOffsetInitializer.OFFSETS,
+            null,
+            Arrays.asList(
+                null,
+                new TopicPartitionOffsetProperties(null, 0, 10L),
+                new TopicPartitionOffsetProperties("t1", null, 10L),
+                new TopicPartitionOffsetProperties("t1", 0, null),
+                new TopicPartitionOffsetProperties("t1", 1, 20L)
+            ),
+            KafkaOffsetResetStrategy.LATEST
+        );
+
+        assertTrue(rule.check(sourceWithOffsets(starting, stopping)).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should keep first entry when starting-offsets contains duplicate topic-partition")
+    void shouldKeepFirstEntryOnDuplicateStartingPartition() {
+        var starting = partitionOffsets(
+            new TopicPartitionOffsetProperties("t1", 0, 50L),
+            new TopicPartitionOffsetProperties("t1", 0, 10L)
+        );
+        var stopping = partitionOffsets(
+            new TopicPartitionOffsetProperties("t1", 0, 30L)
+        );
+
+        assertEquals(
+            Optional.of(new PropertyViolation(
+                "stopping-offsets",
+                "stopping-offsets.partitions offset must be greater than or equal to starting-offsets.partitions offset for topic 't1' partition 0"
             )),
             rule.check(sourceWithOffsets(starting, stopping))
         );
