@@ -4,6 +4,7 @@ import com.flinkboot.core.internal.validation.properties.PropertyViolation;
 import com.flinkboot.core.internal.validation.properties.ValidationRule;
 import com.flinkboot.kafka.api.properties.source.KafkaOffsetInitializer;
 import com.flinkboot.kafka.api.properties.source.KafkaSourceProperties;
+import com.flinkboot.kafka.api.properties.source.TopicPartitionOffsetProperties;
 import org.apache.kafka.common.TopicPartition;
 
 import java.util.HashMap;
@@ -36,7 +37,7 @@ public final class KafkaOffsetPartitionRangeRule implements ValidationRule<Kafka
 
         var startingOffsetsByPartition = new HashMap<TopicPartition, Long>(startingPartitions.size());
         for (var entry : startingPartitions) {
-            if (entry == null || !entry.hasCompleteCoordinates()) {
+            if (!hasCompleteCoordinates(entry)) {
                 continue;
             }
             startingOffsetsByPartition.putIfAbsent(
@@ -46,7 +47,7 @@ public final class KafkaOffsetPartitionRangeRule implements ValidationRule<Kafka
         }
 
         for (var entry : stoppingPartitions) {
-            if (entry == null || !entry.hasCompleteCoordinates()) {
+            if (!hasCompleteCoordinates(entry)) {
                 continue;
             }
             var startOffset = startingOffsetsByPartition.get(new TopicPartition(entry.topic(), entry.partition()));
@@ -66,5 +67,19 @@ public final class KafkaOffsetPartitionRangeRule implements ValidationRule<Kafka
             }
         }
         return Optional.empty();
+    }
+
+    private static boolean hasCompleteCoordinates(TopicPartitionOffsetProperties entry) {
+        if (entry == null || entry.topic() == null) {
+            return false;
+        }
+        try {
+            entry.partition();
+            entry.offset();
+            return true;
+        } catch (NullPointerException ignored) {
+            // partition() and offset() unbox @NotNull fields; incomplete entries are reported by field validation.
+            return false;
+        }
     }
 }
