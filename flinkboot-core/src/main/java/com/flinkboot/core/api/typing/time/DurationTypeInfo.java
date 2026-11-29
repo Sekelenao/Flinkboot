@@ -24,7 +24,7 @@ public class DurationTypeInfo extends TypeInformation<Duration> implements Atomi
 
     @Override
     public boolean isBasicType() {
-        return true;
+        return false;
     }
 
     @Override
