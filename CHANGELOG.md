@@ -27,6 +27,7 @@ All notable user-facing changes to this project are documented in this file.
 ### 🔵 Fixes & Diagnostics
 
 #### flinkboot-test
+- **Traverse Custom `TypeInformation` Generic Parameters in `PojoValidator` (#493)**: Added a fallback structural `GenericParametersTypeHandler` registered last in `PojoValidator` to traverse `TypeInformation.getGenericParameters()` entries (using `<key>` path suffixes) on custom container `TypeInformation` types, catching nested `GenericTypeInfo` and `MissingTypeInfo` violations during `isPojo()` checks.
 - **Atomic `append`/`clear` in `CollectingSinkRegistry` (#448)**: Updated `CollectingSinkRegistry.append` to use `ConcurrentHashMap.compute` so queue lookup/creation and element insertion execute atomically under the bin lock without racing against `clear`, and documented in `CollectingSink` that `executeAsync()` jobs must be cancelled and terminated before `close()` runs.
 
 #### flinkboot-core
