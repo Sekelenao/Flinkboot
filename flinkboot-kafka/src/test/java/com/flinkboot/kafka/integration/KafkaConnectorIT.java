@@ -142,6 +142,7 @@ class KafkaConnectorIT {
         assertAll(
             () -> assertEquals(KafkaDeliveryGuarantee.AT_LEAST_ONCE, config.sink().deliveryGuarantee()),
             () -> assertEquals("flinkboot-it-group", config.source().groupId().orElseThrow()),
+            () -> assertEquals(3, consumed.size()),
             () -> assertEquals(Set.of("event-1", "event-2", "event-3"), new HashSet<>(consumed))
         );
     }
