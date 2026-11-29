@@ -2,6 +2,10 @@ package com.flinkboot.core.integration;
 
 import com.flinkboot.core.api.Flinkboot;
 import com.flinkboot.core.api.properties.JobProperties;
+import org.apache.flink.api.common.RuntimeExecutionMode;
+import org.apache.flink.configuration.ExecutionOptions;
+import org.apache.flink.configuration.RestartStrategyOptions;
+import org.apache.flink.configuration.StateBackendOptions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,6 +20,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("Flinkboot MiniCluster Integration")
 class FlinkbootIT {
@@ -81,6 +86,12 @@ class FlinkbootIT {
             assertAll(
                 () -> assertEquals("core-streaming-it", job.name()),
                 () -> assertEquals(2, env.getParallelism()),
+                () -> assertEquals(8, env.getMaxParallelism()),
+                () -> assertTrue(env.getCheckpointConfig().isCheckpointingEnabled()),
+                () -> assertEquals(5000L, env.getCheckpointInterval()),
+                () -> assertEquals("hashmap", env.getConfiguration().get(StateBackendOptions.STATE_BACKEND)),
+                () -> assertEquals("fixed-delay", env.getConfiguration().get(RestartStrategyOptions.RESTART_STRATEGY)),
+                () -> assertEquals(2, env.getConfiguration().get(RestartStrategyOptions.RESTART_STRATEGY_FIXED_DELAY_ATTEMPTS)),
                 () -> assertEquals(5L, byKey.get("clicks").count),
                 () -> assertEquals(Duration.ofMillis(30), byKey.get("clicks").processingTime),
                 () -> assertEquals(5L, byKey.get("orders").count),
@@ -89,7 +100,7 @@ class FlinkbootIT {
         }
 
         @Test
-        @DisplayName("Should merge override YAML configuration and execute batch pipeline on MiniCluster")
+        @DisplayName("Should merge multi-file YAML configuration and execute batch pipeline on MiniCluster")
         void shouldMergeYamlConfigurationsAndExecuteBatchPipeline(@TempDir Path tempDir) throws Exception {
             var baseConfig = tempDir.resolve("base.yaml");
             var environmentConfig = tempDir.resolve("environment.yaml");
@@ -111,6 +122,7 @@ class FlinkbootIT {
 
             assertAll(
                 () -> assertEquals("batch-merge-it", job.name()),
+                () -> assertEquals(RuntimeExecutionMode.BATCH, env.getConfiguration().get(ExecutionOptions.RUNTIME_MODE)),
                 () -> assertEquals(1, env.getParallelism()),
                 () -> assertEquals(List.of("ALPHA", "BETA", "GAMMA"), results)
             );
