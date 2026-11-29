@@ -21,6 +21,8 @@
     ".agents/skills/java-nullability/SKILL.md": "a0e94449e0b4043cbc3a1097924ddf71085fe005d91721813a07f09c345c160b",
     ".agents/skills/java-targeted-testing/SKILL.md": "9d94051eb5da4b87756e43f0ec47d50b085ba8e66bdb5237166c5245e933d17f",
     ".agents/skills/java-testing/SKILL.md": "258776032721235ab9a211a5c2a9d97dbb8194dc2203e2a54ea15b04af7dbffc",
+    ".agents/skills/maven-api-inspector/scripts/inspect_class.py": "396b344a20a355ba53e2ce4d53c00618f52e2a645509bdef642f65f6cccef306",
+    ".agents/skills/maven-api-inspector/SKILL.md": "df2a400b8294a4f1a7af75eb53ea08ad828055bef2af75ba97892017936a0268",
     ".agents/skills/oop-software-design/SKILL.md": "f87fe96c12003beaff4590dd459f080c5060d5c2ca3ec9bdad70d19dfdd0de73",
     ".agents/skills/skill-authoring/SKILL.md": "f1c5aefa392938e201c9ba61055f77ec826a6285299ae3328478ec61fe274b43",
     "AGENTS.md": "cc8e843d866766083394e9b59faba286ab1e02559bce60b01b164005a2131e42"
