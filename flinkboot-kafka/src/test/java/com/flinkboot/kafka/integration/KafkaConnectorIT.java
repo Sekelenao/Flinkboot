@@ -22,7 +22,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.containers.KafkaContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,9 +41,7 @@ class KafkaConnectorIT {
     private static final String TOPIC = "flinkboot-it-events";
 
     @Container
-    private static final KafkaContainer KAFKA = new KafkaContainer(
-        DockerImageName.parse("confluentinc/cp-kafka:7.6.1")
-    );
+    private static final KafkaContainer KAFKA = new KafkaContainer(KafkaTestImages.kafka());
 
     static final class KafkaJobConfig {
 
