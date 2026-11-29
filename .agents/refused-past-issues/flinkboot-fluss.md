@@ -16,3 +16,13 @@ Module-specific design trade-offs evaluated and rejected in `flinkboot-fluss`. D
 - **Pattern**: Adding `supplyFor(..., Consumer<Builder>)` overloads on `FlussSourceFactory` or `FlussSinkFactory`.
 - **Status**: **REJECTED**
 - **Rationale**: `supplyBuilderFor(...)` is already exposed for custom builder configuration before calling `.build()`, so `Consumer<Builder>` overloads would expand the public API surface unnecessarily.
+
+## Defensive Copying of Caller-Supplied Collections/Maps in DTO Constructors
+- **Pattern**: Flagging `FlussSourceProperties` or `FlussSinkProperties` `@JsonCreator` constructors for storing caller-supplied `List` / `Map` references without defensive copying when getters already return unmodifiable views.
+- **Status**: **REJECTED**
+- **Rationale**: DTOs are primarily deserialized via Jackson where callers hold no reference to the backing collections; protecting against a programmatic caller mutating their own input collection after construction is unnecessary ceremony.
+
+## Declarative Column Projection (`projected-fields`) in `FlussSourceProperties`
+- **Pattern**: Adding `projected-fields` (`List<@NotBlank String>`) to `FlussSourceProperties` and wiring `FlussSourceBuilder#setProjectedFields`.
+- **Status**: **REJECTED (Defer Until Needed)**
+- **Rationale**: The Fluss connector API is still too young to freeze declarative column projection properties; users who need `setProjectedFields` can configure the builder returned by `FlussSourceFactory.supplyBuilderFor(...)`.

@@ -41,3 +41,8 @@ Architectural and design trade-offs evaluated and rejected across Flinkboot. Do 
 - **Pattern**: Demanding boxed wrapper return types (`Integer`, `Long`, `Boolean`) instead of primitives or `OptionalInt` / `OptionalLong`.
 - **Status**: **BANNED**
 - **Rationale**: Mandatory non-null properties must return primitive types (`int`, `long`, `boolean`), and optional properties must return `OptionalInt`, `OptionalLong`, or `Optional<T>`. Bean Validation guarantees mandatory properties are non-null before getters are called.
+
+## `equals`/`hashCode` Distinguishing `null` from Empty Collections in `@Generated` DTOs
+- **Pattern**: Flagging `@Generated` `equals(Object)` and `hashCode()` on `*Properties` DTOs for comparing raw nullable collection/map fields (`Objects.equals(field, o.field)`) instead of getter-normalized empty views, or demanding `null`-to-empty normalization in `@JsonCreator` constructors.
+- **Status**: **REJECTED**
+- **Rationale**: `equals`, `hashCode`, and `toString` on `*Properties` DTOs follow the `@Generated` field-comparison template in `properties/SKILL.md`. Calling getters or normalizing `null` in constructors breaks `@Generated` uniformity and can interfere with Jakarta Bean Validation on constrained fields.

@@ -26,3 +26,13 @@ Module-specific design trade-offs evaluated and rejected in `flinkboot-kafka`. D
 - **Pattern**: Adding a cross-field validation rule to reject `stopping-offsets.strategy: EARLIEST` in `KafkaSourcePropertiesValidator` / `KafkaBoundednessRule`.
 - **Status**: **REJECTED**
 - **Rationale**: Flink's `KafkaSourceBuilder.setBounded(OffsetsInitializer)` natively permits `OffsetsInitializer.earliest()`. Avoiding unnecessary cross-field over-validation keeps Flinkboot aligned with Flink's API contract.
+
+## Defensive Copying of Caller-Supplied Collections/Maps in DTO Constructors
+- **Pattern**: Flagging `KafkaSourceProperties`, `KafkaSinkProperties`, or `KafkaOffsetProperties` `@JsonCreator` constructors for storing caller-supplied `List` / `Map` references without defensive copying when getters already return unmodifiable views.
+- **Status**: **REJECTED**
+- **Rationale**: DTOs are primarily deserialized via Jackson where callers hold no reference to the backing collections; protecting against a programmatic caller mutating their own input collection after construction is unnecessary ceremony.
+
+## Exhaustive `switch` Over `KafkaOffsetInitializer` in Java 11
+- **Pattern**: Replacing the `if` dispatch in `OffsetInitializerMapper.map` with a `switch` statement for compile-time exhaustiveness over `KafkaOffsetInitializer`.
+- **Status**: **REJECTED**
+- **Rationale**: Flinkboot targets Java 11 (`<java.version>11</java.version>`), where `switch` statements do not enforce compile-time exhaustiveness on enums (exhaustive `switch` expressions require Java 14+/17). Revisit when upgrading to Java 17.

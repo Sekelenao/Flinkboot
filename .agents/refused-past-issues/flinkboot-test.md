@@ -41,3 +41,8 @@ Module-specific design trade-offs evaluated and rejected in `flinkboot-test`. Do
 - **Pattern**: Replacing `Collectors.toSet()` with `Collectors.toList()` or `LinkedHashSet` in `CollectingSinkAssert` (`contains`, `allMatch`, `noneMatch`) to preserve duplicates or deterministic order in failure messages.
 - **Status**: **REJECTED**
 - **Rationale**: Failure messages in `CollectingSinkAssert` are human-readable diagnostics for test debugging, not a structured contract requiring strict ordering or multiplicity preservation.
+
+## Replacing `ConcurrentHashMap.compute` with `computeIfAbsent` in `CollectingSinkRegistry.append`
+- **Pattern**: Flagging `ELEMENTS_BY_SINK.compute(...)` in `CollectingSinkRegistry.append` for per-record bin locking / lambda allocation and suggesting `computeIfAbsent(...).add(value)`.
+- **Status**: **REJECTED**
+- **Rationale**: `compute(...)` was intentionally introduced in #448 to make queue lookup/creation and element insertion atomic against concurrent `clear()` calls; switching to `computeIfAbsent(...).add(...)` would reintroduce a race condition where `clear()` removes the queue between lookup and `add`.

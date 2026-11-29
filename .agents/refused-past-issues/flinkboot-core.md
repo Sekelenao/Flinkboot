@@ -111,3 +111,8 @@ Module-specific design trade-offs evaluated and rejected in `flinkboot-core`. Do
 - **Pattern**: Flagging `addModule(new JavaTimeModule())` followed by `findAndAddModules()` as redundant.
 - **Status**: **REJECTED**
 - **Rationale**: `addModule(new JavaTimeModule())` guarantees Java time support even when `ServiceLoader` discovery is restricted or shaded, while `findAndAddModules()` allows users to register extra Jackson modules from their classpath.
+
+## Defensive Copying of Caller-Supplied `properties` Maps in DTO Constructors
+- **Pattern**: Flagging `ExecutionEnvironmentProperties` (and connector `*Properties` constructors) for storing caller-supplied `Map` / `List` references without defensive copying when getters already return unmodifiable views.
+- **Status**: **REJECTED**
+- **Rationale**: DTOs are primarily deserialized via Jackson where callers hold no reference to the backing collections; protecting against a programmatic caller mutating their own input map after construction is unnecessary ceremony.
