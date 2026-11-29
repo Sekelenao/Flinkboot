@@ -6,6 +6,7 @@ import com.flinkboot.core.api.typing.time.DurationTypeInfoFactory;
 import com.flinkboot.core.api.typing.time.LocalDateTimeTypeInfoFactory;
 import com.flinkboot.core.api.typing.time.LocalDateTypeInfoFactory;
 import com.flinkboot.core.api.typing.time.LocalTimeTypeInfoFactory;
+import org.apache.flink.api.common.ExecutionConfig;
 import org.apache.flink.api.common.functions.InvalidTypesException;
 import org.apache.flink.api.common.serialization.SerializerConfigImpl;
 import org.apache.flink.api.common.typeinfo.BasicTypeInfo;
@@ -13,6 +14,7 @@ import org.apache.flink.api.common.typeinfo.TypeHint;
 import org.apache.flink.api.common.typeinfo.TypeInfo;
 import org.apache.flink.api.common.typeinfo.TypeInfoFactory;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
+import org.apache.flink.api.common.typeutils.TypeSerializer;
 import org.apache.flink.api.java.tuple.Tuple3;
 import org.apache.flink.api.java.typeutils.EitherTypeInfo;
 import org.apache.flink.api.java.typeutils.GenericTypeInfo;
@@ -39,6 +41,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -533,6 +536,109 @@ class PojoValidatorTest {
     @DisplayName("Should pass validation when type information is not a composite or structural type")
     void shouldPassWhenUnhandledLeafType() {
         assertDoesNotThrow(() -> validator.validate(BasicTypeInfo.VOID_TYPE_INFO));
+    }
+
+    @Test
+    @DisplayName("Should pass validation when custom container TypeInformation has valid nested generic parameters")
+    void shouldPassWhenCustomContainerHasValidGenericParameters() {
+        var customType = new CustomContainerTypeInfo(Map.of("item", TypeInformation.of(NestedItemPojo.class)));
+        assertDoesNotThrow(() -> validator.validate(customType));
+    }
+
+    @Test
+    @DisplayName("Should fail validation when custom container TypeInformation has nested GenericTypeInfo or MissingTypeInfo")
+    void shouldFailWhenCustomContainerHasInvalidGenericParameters() {
+        var params = new LinkedHashMap<String, TypeInformation<?>>();
+        params.put("payload", new GenericTypeInfo<>(OffsetDateTime.class));
+        params.put("erased", new MissingTypeInfo("erasedParam", new InvalidTypesException("Erased generic parameter")));
+        var customType = new CustomContainerTypeInfo(params);
+
+        var error = assertThrows(AssertionFailedError.class, () -> validator.validate(customType));
+        var expectedMessage = "Found 2 POJO validation violation(s):\n"
+            + "- Field or type '$<payload>' is recognized as GenericTypeInfo (java.time.OffsetDateTime), which falls back to Kryo serialization.\n"
+            + "- Field or type '$<erased>' has missing type information (Erased generic parameter) and cannot be serialized by Flink.";
+        assertEquals(expectedMessage, error.getMessage());
+    }
+
+    @Test
+    @DisplayName("Should terminate without infinite loop when custom container TypeInformation is self-referential")
+    void shouldTerminateWhenCustomContainerIsSelfReferential() {
+        var params = new LinkedHashMap<String, TypeInformation<?>>();
+        var customType = new CustomContainerTypeInfo(params);
+        params.put("self", customType);
+        params.put("leaf", BasicTypeInfo.STRING_TYPE_INFO);
+
+        assertDoesNotThrow(() -> validator.validate(customType));
+    }
+
+    private static final class CustomContainerTypeInfo extends TypeInformation<Object> {
+
+        private final Map<String, TypeInformation<?>> genericParameters;
+
+        private CustomContainerTypeInfo(Map<String, TypeInformation<?>> genericParameters) {
+            this.genericParameters = genericParameters;
+        }
+
+        @Override
+        public boolean isBasicType() {
+            return false;
+        }
+
+        @Override
+        public boolean isTupleType() {
+            return false;
+        }
+
+        @Override
+        public int getArity() {
+            return 1;
+        }
+
+        @Override
+        public int getTotalFields() {
+            return 1;
+        }
+
+        @Override
+        public Class<Object> getTypeClass() {
+            return Object.class;
+        }
+
+        @Override
+        public Map<String, TypeInformation<?>> getGenericParameters() {
+            return genericParameters;
+        }
+
+        @Override
+        public boolean isKeyType() {
+            return false;
+        }
+
+        @Override
+        public TypeSerializer<Object> createSerializer(ExecutionConfig config) {
+            throw new UnsupportedOperationException("Not needed for test");
+        }
+
+        @Override
+        public String toString() {
+            return "CustomContainerTypeInfo";
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return this == obj;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(this);
+        }
+
+        @Override
+        public boolean canEqual(Object obj) {
+            return obj instanceof CustomContainerTypeInfo;
+        }
+
     }
 
     @Nested
