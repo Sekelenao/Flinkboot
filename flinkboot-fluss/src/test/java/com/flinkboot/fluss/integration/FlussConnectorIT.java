@@ -206,13 +206,17 @@ class FlussConnectorIT {
             + "    - \"" + bootstrapServer + "\"\n"
             + "  database: \"" + DATABASE + "\"\n"
             + "  table: \"" + TABLE + "\"\n"
+            + "  properties:\n"
+            + "    client.writer.acks: \"all\"\n"
             + "source:\n"
             + "  name: \"it-fluss-source\"\n"
             + "  bootstrap-servers:\n"
             + "    - \"" + bootstrapServer + "\"\n"
             + "  database: \"" + DATABASE + "\"\n"
             + "  table: \"" + TABLE + "\"\n"
-            + "  startup-mode: \"EARLIEST\"\n";
+            + "  startup-mode: \"EARLIEST\"\n"
+            + "  properties:\n"
+            + "    client.scanner.log.max-poll-records: \"100\"\n";
         Files.writeString(configFile, yaml);
 
         var boot = Flinkboot.initialize("-flinkboot-configurations", "file:" + configFile);
@@ -245,6 +249,8 @@ class FlussConnectorIT {
 
         assertAll(
             () -> assertEquals(FlussStartupMode.EARLIEST, config.source().startupMode()),
+            () -> assertEquals("all", config.sink().properties().get("client.writer.acks")),
+            () -> assertEquals("100", config.source().properties().get("client.scanner.log.max-poll-records")),
             () -> assertEquals(3, consumed.size()),
             () -> assertEquals(
                 Set.of(
