@@ -20,20 +20,13 @@ public final class OffsetsInitializerMapper {
      *
      * @param config the Fluss source configuration properties
      * @return the resolved {@link OffsetsInitializer}
-     * @throws NullPointerException  if {@code config} is {@code null}
-     * @throws IllegalStateException if the startup mode is unsupported
+     * @throws NullPointerException if {@code config} is {@code null}
      */
     public static OffsetsInitializer map(FlussSourceProperties config) {
         Objects.requireNonNull(config, "config must not be null");
-        switch (config.startupMode()) {
-            case EARLIEST:
-            case LATEST:
-            case FULL:
-                return config.startupMode().offsetsInitializer().orElseThrow();
-            case TIMESTAMP:
-                return FlussStartupMode.fromTimestamp(config.startupTimestamp().orElseThrow());
-            default:
-                throw new IllegalStateException("Unsupported FlussStartupMode: " + config.startupMode());
+        if (config.startupMode() == FlussStartupMode.TIMESTAMP) {
+            return OffsetsInitializer.timestamp(config.startupTimestamp().orElseThrow());
         }
+        return config.startupMode().offsetsInitializer().orElseThrow();
     }
 }
