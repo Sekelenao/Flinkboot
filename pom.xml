@@ -58,6 +58,8 @@
 
         <!-- Dependency versions -->
         <dependency.junit.version>5.14.4</dependency.junit.version>
+        <dependency.testcontainers.version>1.21.4</dependency.testcontainers.version>
+        <dependency.commons-codec.version>1.17.1</dependency.commons-codec.version>
         <dependency.opentest4j.version>1.3.0</dependency.opentest4j.version>
         <dependency.mockito.version>5.24.0</dependency.mockito.version>
         <dependency.jackson.version>2.23.0</dependency.jackson.version>
@@ -275,6 +277,19 @@
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-junit-jupiter</artifactId>
                 <version>${dependency.mockito.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${dependency.testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>commons-codec</groupId>
+                <artifactId>commons-codec</artifactId>
+                <version>${dependency.commons-codec.version}</version>
                 <scope>test</scope>
             </dependency>
         </dependencies>
