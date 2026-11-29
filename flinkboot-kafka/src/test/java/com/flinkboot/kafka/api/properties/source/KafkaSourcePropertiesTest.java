@@ -903,6 +903,84 @@ class KafkaSourcePropertiesTest {
 
             assertTrue(validator.validate(config).isEmpty());
         }
+
+        @Test
+        @DisplayName("Should pass validation when starting and stopping partition offsets are valid or disjoint")
+        void shouldPassWhenPartitionOffsetsAreValidOrDisjoint() {
+            var starting = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(
+                    new TopicPartitionOffsetProperties("topic-a", 0, 10L),
+                    new TopicPartitionOffsetProperties("topic-a", 1, 20L),
+                    new TopicPartitionOffsetProperties("topic-a", 2, 100L)
+                ),
+                KafkaOffsetResetStrategy.EARLIEST
+            );
+            var stopping = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(
+                    new TopicPartitionOffsetProperties("topic-a", 0, 10L),
+                    new TopicPartitionOffsetProperties("topic-a", 1, 30L),
+                    new TopicPartitionOffsetProperties("topic-b", 0, 5L)
+                ),
+                KafkaOffsetResetStrategy.LATEST
+            );
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                starting,
+                KafkaBoundedness.BOUNDED,
+                stopping,
+                null
+            );
+
+            assertTrue(validator.validate(config).isEmpty());
+        }
+
+        @Test
+        @DisplayName("Should fail validation when starting partition offset exceeds stopping partition offset")
+        void shouldFailWhenPartitionOffsetRangeIsInverted() {
+            var starting = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", 0, 50L)),
+                KafkaOffsetResetStrategy.EARLIEST
+            );
+            var stopping = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", 0, 20L)),
+                KafkaOffsetResetStrategy.LATEST
+            );
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                starting,
+                KafkaBoundedness.BOUNDED,
+                stopping,
+                null
+            );
+
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(1, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("stopping-offsets")
+                    && v.getMessage().contains("topic 'topic-a' partition 0")))
+            );
+        }
     }
 
     @Nested

@@ -16,7 +16,8 @@ public final class KafkaSourcePropertiesValidator {
         new KafkaTopicSubscriptionRule(),
         new KafkaBoundednessRule(),
         new KafkaGroupIdRule(),
-        new KafkaOffsetTimestampRangeRule()
+        new KafkaOffsetTimestampRangeRule(),
+        new KafkaOffsetPartitionRangeRule()
     );
 
     private KafkaSourcePropertiesValidator() {
