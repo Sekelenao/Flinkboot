@@ -23,7 +23,7 @@ Follow these rules when drafting or refining GitHub issues in Flinkboot.
 ## Flinkboot Invariants
 
 - Enforce strict Java 11 compatibility (`release 11`); never specify Java 14+ records, Java 16+ `Stream.toList()`, or newer APIs.
-- Require a `CHANGELOG.md` update under the unreleased section for any user-facing change.
+- Require a `CHANGELOG.md` update under the unreleased section for any user-facing change relative to the last released version (omit for changes to elements introduced only in the current unreleased cycle).
 - Always include an explicit Out of Scope section to prevent scope creep.
 
 ## Title and Label Conventions
