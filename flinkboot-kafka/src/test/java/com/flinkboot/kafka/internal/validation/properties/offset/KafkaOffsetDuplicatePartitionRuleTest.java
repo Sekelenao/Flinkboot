@@ -106,4 +106,22 @@ class KafkaOffsetDuplicatePartitionRuleTest {
 
         assertTrue(rule.check(props).isEmpty());
     }
+
+    @Test
+    @DisplayName("Should continue past incomplete entries and detect subsequent duplicates")
+    void shouldDetectDuplicatesAfterIncompleteEntries() {
+        var props = offsetsWith(Arrays.asList(
+            null,
+            new TopicPartitionOffsetProperties(null, 0, 10L),
+            new TopicPartitionOffsetProperties("t1", null, 10L),
+            new TopicPartitionOffsetProperties("t1", 0, 10L),
+            new TopicPartitionOffsetProperties("t1", 0, 20L)
+        ));
+
+        var violation = rule.check(props).orElseThrow();
+        assertEquals(
+            new PropertyViolation("partitions", "partitions must not contain duplicate (topic, partition) entry: t1-0"),
+            violation
+        );
+    }
 }
