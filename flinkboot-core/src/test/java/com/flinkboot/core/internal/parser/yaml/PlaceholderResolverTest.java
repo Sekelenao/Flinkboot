@@ -16,7 +16,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -272,11 +271,19 @@ class PlaceholderResolverTest {
         private final ObjectMapper mapper = new ObjectMapper();
 
         @Test
-        @DisplayName("Should return null or null node when resolving null JsonNode")
-        void shouldHandleNullJsonNode() {
+        @DisplayName("Should throw NullPointerException when resolve receives null JsonNode")
+        void shouldThrowNullPointerExceptionWhenJsonNodeIsNull() {
             var resolver = new PlaceholderResolver(new EnvVarResolver(key -> "val"));
 
-            assertNull(resolver.resolve((JsonNode) null));
+            var exception = assertThrows(NullPointerException.class, () -> resolver.resolve((JsonNode) null));
+            assertEquals("node must not be null", exception.getMessage());
+        }
+
+        @Test
+        @DisplayName("Should return NullNode untouched when resolving NullNode")
+        void shouldReturnNullNodeUntouched() {
+            var resolver = new PlaceholderResolver(new EnvVarResolver(key -> "val"));
+
             assertSame(NullNode.getInstance(), resolver.resolve((JsonNode) NullNode.getInstance()));
         }
 
