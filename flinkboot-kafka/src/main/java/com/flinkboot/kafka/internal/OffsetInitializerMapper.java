@@ -7,9 +7,9 @@ import com.flinkboot.kafka.api.properties.source.TopicPartitionOffsetProperties;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
 import org.apache.kafka.common.TopicPartition;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 public final class OffsetInitializerMapper {
 
@@ -33,13 +33,11 @@ public final class OffsetInitializerMapper {
         List<TopicPartitionOffsetProperties> partitionOffsets,
         KafkaOffsetResetStrategy resetStrategy
     ) {
-        var offsetInitializerConfiguration = new HashMap<TopicPartition, Long>(partitionOffsets.size());
-        for (var entry : partitionOffsets) {
-            offsetInitializerConfiguration.put(
-                new TopicPartition(entry.topic(), entry.partition()),
-                entry.offset()
-            );
-        }
+        var offsetInitializerConfiguration = partitionOffsets.stream()
+            .collect(Collectors.toMap(
+                entry -> new TopicPartition(entry.topic(), entry.partition()),
+                TopicPartitionOffsetProperties::offset
+            ));
         return OffsetsInitializer.offsets(offsetInitializerConfiguration, resetStrategy.offsetResetStrategy());
     }
 }
