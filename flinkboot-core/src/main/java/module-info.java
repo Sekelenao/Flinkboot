@@ -19,6 +19,7 @@ module com.flinkboot.core {
     exports com.flinkboot.core.api.validation;
     // Internal utilities exported specifically to companion modules
     exports com.flinkboot.core.internal.annotation to com.flinkboot.kafka, com.flinkboot.fluss;
+    exports com.flinkboot.core.internal.properties to com.flinkboot.kafka, com.flinkboot.fluss;
     exports com.flinkboot.core.internal.validation to com.flinkboot.kafka, com.flinkboot.fluss;
     exports com.flinkboot.core.internal.validation.properties to com.flinkboot.kafka, com.flinkboot.fluss;
 
@@ -45,6 +46,7 @@ module com.flinkboot.core {
     opens com.flinkboot.core.api.typing.collection;
     opens com.flinkboot.core.api.validation;
     opens com.flinkboot.core.internal.parser.yaml to com.fasterxml.jackson.databind, org.hibernate.validator, org.junit.platform.commons;
+    opens com.flinkboot.core.internal.properties to org.junit.platform.commons;
     opens com.flinkboot.core.internal.validation to org.hibernate.validator, org.junit.platform.commons;
     opens com.flinkboot.core.internal.validation.properties to org.hibernate.validator, org.junit.platform.commons;
     opens com.flinkboot.core.internal.execution to org.junit.platform.commons;

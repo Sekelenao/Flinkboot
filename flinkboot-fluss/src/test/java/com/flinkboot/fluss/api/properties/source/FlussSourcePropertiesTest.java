@@ -436,4 +436,46 @@ class FlussSourcePropertiesTest {
             assertThrows(UnsupportedOperationException.class, () -> map.put("k", "v"), "Returned map must be unmodifiable");
         }
     }
+
+    @Nested
+    @DisplayName("ToString")
+    class ToString {
+
+        @Test
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
+            var props = new FlussSourceProperties(
+                "src",
+                List.of("localhost:9123"),
+                "db",
+                "tbl",
+                FlussStartupMode.EARLIEST,
+                null,
+                Map.of("client.security.oauth.secret", "top-secret-token")
+            );
+            var result = props.toString();
+
+            assertAll(
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("client.security.oauth.secret")),
+                () -> assertFalse(result.contains("top-secret-token"))
+            );
+        }
+
+        @Test
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var props = new FlussSourceProperties(
+                "src",
+                List.of("localhost:9123"),
+                "db",
+                "tbl",
+                FlussStartupMode.EARLIEST,
+                null,
+                null
+            );
+
+            assertTrue(props.toString().contains("properties=null"));
+        }
+    }
 }
