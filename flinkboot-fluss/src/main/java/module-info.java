@@ -1,7 +1,7 @@
 module com.flinkboot.fluss {
     requires transitive com.flinkboot.core;
     requires com.fasterxml.jackson.annotation;
-    requires jakarta.validation;
+    requires transitive jakarta.validation;
 
     exports com.flinkboot.fluss.api.properties.source;
 
