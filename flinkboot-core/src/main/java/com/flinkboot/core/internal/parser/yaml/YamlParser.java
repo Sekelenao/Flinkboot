@@ -19,7 +19,7 @@ public final class YamlParser {
 
     private final YAMLMapper mapper;
 
-    private final JsonNode root;
+    private final ObjectNode root;
 
     private final MergeProcessor mergeProcessor;
 
@@ -44,7 +44,7 @@ public final class YamlParser {
         additionalConfiguration.accept(builder);
         this.mapper = builder.build();
         this.root = mapper.createObjectNode();
-        this.mergeProcessor = new MergeProcessor((ObjectNode) root, parserFeatures, placeholderResolver);
+        this.mergeProcessor = new MergeProcessor(root, parserFeatures, placeholderResolver);
     }
 
     public YamlParser(YAMLMapper mapper, ParserFeatures parserFeatures){
@@ -57,7 +57,7 @@ public final class YamlParser {
         Objects.requireNonNull(placeholderResolver);
         this.mapper = Objects.requireNonNull(mapper);
         this.root = mapper.createObjectNode();
-        this.mergeProcessor = new MergeProcessor((ObjectNode) root, parserFeatures, placeholderResolver);
+        this.mergeProcessor = new MergeProcessor(root, parserFeatures, placeholderResolver);
     }
 
     public void parse(InputStream source){
