@@ -17,6 +17,7 @@ All notable user-facing changes to this project are documented in this file.
 ### 🔴 Breaking Changes
 
 #### flinkboot-core
+- **Remove Checked `IOException` from `Flinkboot.configuration(...)` (#480)**: Removed `throws IOException` from all three `Flinkboot.configuration(...)` overloads and `readConfigurations`. Any `IOException` thrown while closing a configuration resource stream is now wrapped into an unchecked `ResourceAccessException` (callers that previously caught checked `IOException` around `Flinkboot.configuration(...)` must remove the unreachable `catch` block).
 - **Case-Sensitive YAML Property Keys**: Disabled `MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES` in `YamlParser` and restored exact key casing in `MergeProcessor`. Configuration property keys must now match their canonical casing (enum values remain case-insensitive), preventing case-sensitive `Map<String, ?>` entries from being rejected or overwritten during YAML merging while keeping `permitOverride=false` strictly enforced.
 
 #### flinkboot-fluss
