@@ -93,6 +93,19 @@ class KafkaOffsetPropertiesValidatorTest {
             assertTrue(KafkaOffsetPropertiesValidator.validate(props, context));
         }
 
+        @Test
+        @DisplayName("Should return false when OFFSETS strategy has duplicate (topic, partition) entries")
+        void shouldReturnFalseWhenOffsetsStrategyHasDuplicatePartitions() {
+            var context = mock(ConstraintValidatorContext.class, Answers.RETURNS_DEEP_STUBS);
+            var first = new TopicPartitionOffsetProperties("topic", 0, 10L);
+            var duplicate = new TopicPartitionOffsetProperties("topic", 0, 20L);
+            var props = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS, null, List.of(first, duplicate), KafkaOffsetResetStrategy.EARLIEST
+            );
+
+            assertFalse(KafkaOffsetPropertiesValidator.validate(props, context));
+        }
+
         @ParameterizedTest
         @EnumSource(value = KafkaOffsetInitializer.class, names = {"TIMESTAMP", "OFFSETS"}, mode = EnumSource.Mode.EXCLUDE)
         @DisplayName("Should return false when standard strategy has timestamp")
