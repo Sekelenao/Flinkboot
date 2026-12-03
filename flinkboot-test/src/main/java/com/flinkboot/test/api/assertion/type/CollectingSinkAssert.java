@@ -96,6 +96,10 @@ public final class CollectingSinkAssert<T> {
 
     /**
      * Asserts that all specified elements are present in the collected elements.
+     * <p>
+     * Passing an empty {@code expected} array is a no-op and returns {@code this} immediately
+     * (even if the sink is empty).
+     * </p>
      *
      * @param expected the elements expected to be contained in the sink
      * @return this assertion object for method chaining
