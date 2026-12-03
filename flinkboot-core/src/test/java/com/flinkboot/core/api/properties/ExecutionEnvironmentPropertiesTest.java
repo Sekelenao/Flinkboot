@@ -18,6 +18,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -203,6 +204,32 @@ class ExecutionEnvironmentPropertiesTest {
                 () -> assertTrue(config.properties().containsKey("custom.flag")),
                 () -> assertNull(config.properties().get("custom.flag"))
             );
+        }
+    }
+
+    @Nested
+    @DisplayName("ToString Tests")
+    class ToStringTests {
+
+        @Test
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
+            var config = withProperties(Map.of("ssl.keystore.password", "s3cr3t"));
+            var result = config.toString();
+
+            assertAll(
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("ssl.keystore.password")),
+                () -> assertFalse(result.contains("s3cr3t"))
+            );
+        }
+
+        @Test
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var config = withProperties(null);
+
+            assertTrue(config.toString().contains("properties=null"));
         }
     }
 }

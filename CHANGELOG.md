@@ -35,6 +35,7 @@ All notable user-facing changes to this project are documented in this file.
 - **Atomic `append`/`clear` in `CollectingSinkRegistry` (#448)**: Updated `CollectingSinkRegistry.append` to use `ConcurrentHashMap.compute` so queue lookup/creation and element insertion execute atomically under the bin lock without racing against `clear`, and documented in `CollectingSink` that `executeAsync()` jobs must be cancelled and terminated before `close()` runs.
 
 #### flinkboot-core
+- **Summarize `properties` Map in DTO `toString()` (#485)**: Added `PropertiesSummary.summarize(Map<?, ?>)` in `flinkboot-core` and updated `toString()` in `ExecutionEnvironmentProperties`, `KafkaSourceProperties`, `KafkaSinkProperties`, `FlussSourceProperties`, and `FlussSinkProperties` to render `<N entries>` (or `null`) instead of printing raw `properties` map entries.
 - **Attach Mismatched Sub-Block Violation to Offending Sub-Block (#484)**: Updated `RestartStrategySubBlockRule` to attach mismatched restart-strategy sub-block violations to `blockName` (e.g. `fixed-delay`, `failure-rate`, `exponential-delay`) instead of `type`, while keeping missing-`type` violations attached to `type`.
 - **Include Resource Location in `YamlParsingException` (#477)**: Updated `Flinkboot.readConfigurations` to enrich `YamlParsingException` with the failing resource `location` while preserving the original cause.
 - **Fall Back to `ClasspathResource` Classloader When TCCL Lacks Resource (#478)**: Updated `ClasspathResource.inputStream()` to fall back to `ClasspathResource.class.getClassLoader()` when the thread context classloader is non-null but does not contain the requested resource, before throwing `ResourceNotFoundException`.
@@ -51,6 +52,7 @@ All notable user-facing changes to this project are documented in this file.
 - **Reject Inverted Offset Timestamps in `KafkaSourcePropertiesValidator` (#438)**: Added `KafkaOffsetTimestampRangeRule` to reject configurations where both `starting-offsets` and `stopping-offsets` use `KafkaOffsetInitializer.TIMESTAMP` with `starting-offsets.timestamp > stopping-offsets.timestamp`.
 
 #### flinkboot-fluss
+- **Declare Transitive `jakarta.validation` Dependency in `com.flinkboot.fluss` (#490)**: Updated `jakarta.validation` to `requires transitive` in `flinkboot-fluss/src/main/java/module-info.java` so modular consumers can compile against exported validation-annotated APIs without an explicit `requires jakarta.validation;` directive.
 - **Apply `config.properties()` Last in `FlussSourceFactory` and `FlussSinkFactory` (#441)**: Moved `.setFlussConfig(...)` in `FlussSourceFactory.supplyBuilderFor` and `.setOptions(config.properties())` in `FlussSinkFactory.supplyBuilderFor` to the end of their respective builder chains so explicit Flinkboot configuration is applied first and the generic properties escape hatch behaves consistently with Kafka factories.
 
 ---

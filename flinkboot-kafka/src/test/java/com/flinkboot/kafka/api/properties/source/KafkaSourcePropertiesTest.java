@@ -1143,4 +1143,54 @@ class KafkaSourcePropertiesTest {
             );
         }
     }
+
+    @Nested
+    @DisplayName("ToString")
+    class ToString {
+
+        @Test
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                DEFAULT_STARTING_OFFSETS,
+                null,
+                null,
+                Map.of("sasl.jaas.config", "super-secret-password")
+            );
+            var result = config.toString();
+
+            assertAll(
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("sasl.jaas.config")),
+                () -> assertFalse(result.contains("super-secret-password"))
+            );
+        }
+
+        @Test
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                DEFAULT_STARTING_OFFSETS,
+                null,
+                null,
+                null
+            );
+
+            assertTrue(config.toString().contains("properties=null"));
+        }
+    }
 }

@@ -50,6 +50,21 @@ class TypeInformationAssertTest {
             );
             assertEquals("TypeHint to assert must not be null", exception.getMessage());
         }
+
+        @Test
+        @DisplayName("Should throw NullPointerException when type hint resolves to null")
+        void shouldThrowExceptionWhenTypeHintResolvesToNull() {
+            TypeHint<ValidPojo> nullTypeInfoHint = new TypeHint<>() {
+                @Override
+                public TypeInformation<ValidPojo> getTypeInfo() {
+                    return null;
+                }
+            };
+            var exception = assertThrows(
+                NullPointerException.class, () -> new TypeInformationAssert<>(nullTypeInfoHint)
+            );
+            assertEquals("TypeHint must resolve to a non-null TypeInformation", exception.getMessage());
+        }
     }
 
     @Nested

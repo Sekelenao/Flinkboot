@@ -18,6 +18,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -423,6 +424,44 @@ class FlussSinkPropertiesTest {
             assertNotNull(servers, "bootstrapServers() should never return null");
             assertTrue(servers.isEmpty(), "Expected empty list when constructed with empty list");
             assertThrows(UnsupportedOperationException.class, () -> servers.add("x"), "Returned list must be unmodifiable");
+        }
+    }
+
+    @Nested
+    @DisplayName("ToString")
+    class ToString {
+
+        @Test
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
+            var props = new FlussSinkProperties(
+                "my-sink",
+                List.of("localhost:9123"),
+                "my_db",
+                "my_table",
+                Map.of("client.security.oauth.secret", "top-secret-token")
+            );
+            var result = props.toString();
+
+            assertAll(
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("client.security.oauth.secret")),
+                () -> assertFalse(result.contains("top-secret-token"))
+            );
+        }
+
+        @Test
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var props = new FlussSinkProperties(
+                "my-sink",
+                List.of("localhost:9123"),
+                "my_db",
+                "my_table",
+                null
+            );
+
+            assertTrue(props.toString().contains("properties=null"));
         }
     }
 }

@@ -546,4 +546,44 @@ class KafkaSinkPropertiesTest {
             assertEquals(Optional.of("   "), config.transactionalIdPrefix());
         }
     }
+
+    @Nested
+    @DisplayName("ToString")
+    class ToString {
+
+        @Test
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
+            var config = new KafkaSinkProperties(
+                "my-sink",
+                List.of("localhost:9092"),
+                "my-topic",
+                KafkaDeliveryGuarantee.AT_LEAST_ONCE,
+                null,
+                Map.of("sasl.jaas.config", "super-secret-password")
+            );
+            var result = config.toString();
+
+            assertAll(
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("sasl.jaas.config")),
+                () -> assertFalse(result.contains("super-secret-password"))
+            );
+        }
+
+        @Test
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var config = new KafkaSinkProperties(
+                "my-sink",
+                List.of("localhost:9092"),
+                "my-topic",
+                KafkaDeliveryGuarantee.AT_LEAST_ONCE,
+                null,
+                null
+            );
+
+            assertTrue(config.toString().contains("properties=null"));
+        }
+    }
 }
