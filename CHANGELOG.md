@@ -45,6 +45,7 @@ All notable user-facing changes to this project are documented in this file.
 - **DurationTypeInfo.isBasicType() Returns False (#472)**: `DurationTypeInfo.isBasicType()` now returns `false` — the class does not extend Flink's `BasicTypeInfo`, so returning `true` could mislead Flink internals expecting a `BasicTypeInfo` or `FieldParser`.
 
 #### flinkboot-kafka
+- **Reject Duplicate `(topic, partition)` Entries in `KafkaOffsetPropertiesValidator` (#487)**: Added `KafkaOffsetDuplicatePartitionRule` to reject duplicate `(topic, partition)` pairs in `KafkaOffsetProperties.partitions` during Jakarta Bean Validation so they are aggregated with other configuration violations, while keeping the existing guard in `OffsetInitializerMapper`.
 - **Reject Inverted Per-Partition Offsets in `KafkaSourcePropertiesValidator` (#488)**: Added `KafkaOffsetPartitionRangeRule` to reject configurations where both `starting-offsets` and `stopping-offsets` use `KafkaOffsetInitializer.OFFSETS` and specify a shared `(topic, partition)` with `starting.offset > stopping.offset`.
 - **Reject Inverted Offset Timestamps in `KafkaSourcePropertiesValidator` (#438)**: Added `KafkaOffsetTimestampRangeRule` to reject configurations where both `starting-offsets` and `stopping-offsets` use `KafkaOffsetInitializer.TIMESTAMP` with `starting-offsets.timestamp > stopping-offsets.timestamp`.
 
