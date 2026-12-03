@@ -24,7 +24,8 @@ public final class PlaceholderResolver {
     }
 
     public JsonNode resolve(JsonNode node) {
-        if (node == null || node.isNull()) {
+        Objects.requireNonNull(node, "node must not be null");
+        if (node.isNull()) {
             return node;
         }
         if (node.isTextual()) {

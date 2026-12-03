@@ -51,6 +51,7 @@ All notable user-facing changes to this project are documented in this file.
 - **Reject Inverted Offset Timestamps in `KafkaSourcePropertiesValidator` (#438)**: Added `KafkaOffsetTimestampRangeRule` to reject configurations where both `starting-offsets` and `stopping-offsets` use `KafkaOffsetInitializer.TIMESTAMP` with `starting-offsets.timestamp > stopping-offsets.timestamp`.
 
 #### flinkboot-fluss
+- **Declare Transitive `jakarta.validation` Dependency in `com.flinkboot.fluss` (#490)**: Updated `jakarta.validation` to `requires transitive` in `flinkboot-fluss/src/main/java/module-info.java` so modular consumers can compile against exported validation-annotated APIs without an explicit `requires jakarta.validation;` directive.
 - **Apply `config.properties()` Last in `FlussSourceFactory` and `FlussSinkFactory` (#441)**: Moved `.setFlussConfig(...)` in `FlussSourceFactory.supplyBuilderFor` and `.setOptions(config.properties())` in `FlussSinkFactory.supplyBuilderFor` to the end of their respective builder chains so explicit Flinkboot configuration is applied first and the generic properties escape hatch behaves consistently with Kafka factories.
 
 ---
