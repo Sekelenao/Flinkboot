@@ -288,6 +288,41 @@ class KafkaOffsetPropertiesTest {
                 () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().contains("partitions")))
             );
         }
+
+        @Test
+        @DisplayName("Should fail validation when OFFSETS strategy has duplicate (topic, partition) entries")
+        void shouldFailWhenOffsetsStrategyHasDuplicatePartitions() {
+            var first = new TopicPartitionOffsetProperties("my-topic", 0, 100L);
+            var duplicate = new TopicPartitionOffsetProperties("my-topic", 0, 200L);
+            var props = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS, null, List.of(first, duplicate), KafkaOffsetResetStrategy.EARLIEST
+            );
+            var violations = validator.validate(props);
+
+            assertAll(
+                () -> assertEquals(1, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("partitions")
+                    && v.getMessage().contains("partitions must not contain duplicate (topic, partition) entry: my-topic-0")))
+            );
+        }
+
+        @Test
+        @DisplayName("Should aggregate duplicate partition violation with other validation violations")
+        void shouldAggregateDuplicatePartitionWithOtherViolations() {
+            var first = new TopicPartitionOffsetProperties("my-topic", 0, 100L);
+            var duplicate = new TopicPartitionOffsetProperties("my-topic", 0, 200L);
+            var props = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS, null, List.of(first, duplicate), null
+            );
+            var violations = validator.validate(props);
+
+            assertAll(
+                () -> assertEquals(2, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("partitions"))),
+                () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("reset-strategy")))
+            );
+        }
     }
 
     @Nested
