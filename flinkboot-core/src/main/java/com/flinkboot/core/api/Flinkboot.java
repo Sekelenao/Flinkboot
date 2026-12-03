@@ -4,6 +4,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
 import com.flinkboot.core.api.exception.configuration.ConfigurationValidationException;
 import com.flinkboot.core.api.exception.parsing.UnresolvedPropertyPlaceholderException;
 import com.flinkboot.core.api.exception.parsing.YamlParsingException;
+import com.flinkboot.core.api.exception.resource.ResourceAccessException;
 import com.flinkboot.core.api.properties.JobProperties;
 import com.flinkboot.core.api.resource.Resource;
 import com.flinkboot.core.internal.execution.ExecutionEnvironmentFactory;
@@ -95,7 +96,7 @@ public final class Flinkboot {
         return startupEnvironment.get(parameter);
     }
 
-    private <C> C readConfigurations(Class<C> configurationClass, YamlParser parser) throws IOException {
+    private <C> C readConfigurations(Class<C> configurationClass, YamlParser parser) {
         var locations = startupEnvironment.configurationResourceLocations();
         for (var location : locations){
             try(var inputStream = Resource.of(location).inputStream()) {
@@ -104,6 +105,8 @@ public final class Flinkboot {
                 throw exception;
             } catch (YamlParsingException exception) {
                 throw new YamlParsingException("Failed to parse YAML configuration from '" + location + "'", exception);
+            } catch (IOException exception) {
+                throw new ResourceAccessException(location, exception);
             }
         }
         var configuration = parser.convertTo(configurationClass);
@@ -122,12 +125,12 @@ public final class Flinkboot {
      * @param configurationClass the target class or record to deserialize into (must not be {@code null})
      * @param <C>                the configuration type
      * @return the deserialized and validated configuration instance
-     * @throws IOException                      if an I/O error occurs while reading configuration files
-     * @throws NullPointerException            if {@code configurationClass} is {@code null}
+     * @throws NullPointerException             if {@code configurationClass} is {@code null}
+     * @throws ResourceAccessException          if an I/O error occurs while reading configuration files
      * @throws YamlParsingException             if YAML syntax or deserialization mapping fails
      * @throws ConfigurationValidationException if bean validation constraints are violated
      */
-    public <C> C configuration(Class<C> configurationClass) throws IOException {
+    public <C> C configuration(Class<C> configurationClass) {
         Objects.requireNonNull(configurationClass, "configurationClass must not be null");
         var parser = new YamlParser(startupEnvironment.parserFeatures());
         return readConfigurations(configurationClass, parser);
@@ -140,12 +143,12 @@ public final class Flinkboot {
      * @param customizer         a consumer allowing custom Jackson {@link YAMLMapper.Builder} configuration (must not be {@code null})
      * @param <C>                the configuration type
      * @return the deserialized and validated configuration instance
-     * @throws IOException                      if an I/O error occurs while reading configuration files
-     * @throws NullPointerException            if {@code configurationClass} or {@code customizer} is {@code null}
+     * @throws NullPointerException             if {@code configurationClass} or {@code customizer} is {@code null}
+     * @throws ResourceAccessException          if an I/O error occurs while reading configuration files
      * @throws YamlParsingException             if YAML syntax or deserialization mapping fails
      * @throws ConfigurationValidationException if bean validation constraints are violated
      */
-    public <C> C configuration(Class<C> configurationClass, Consumer<YAMLMapper.Builder> customizer) throws IOException {
+    public <C> C configuration(Class<C> configurationClass, Consumer<YAMLMapper.Builder> customizer) {
         Objects.requireNonNull(configurationClass, "configurationClass must not be null");
         Objects.requireNonNull(customizer, "customizer must not be null");
         var parser = new YamlParser(customizer, startupEnvironment.parserFeatures());
@@ -159,12 +162,12 @@ public final class Flinkboot {
      * @param mapper             the pre-configured YAML mapper (must not be {@code null})
      * @param <C>                the configuration type
      * @return the deserialized and validated configuration instance
-     * @throws IOException                      if an I/O error occurs while reading configuration files
-     * @throws NullPointerException            if {@code configurationClass} or {@code mapper} is {@code null}
+     * @throws NullPointerException             if {@code configurationClass} or {@code mapper} is {@code null}
+     * @throws ResourceAccessException          if an I/O error occurs while reading configuration files
      * @throws YamlParsingException             if YAML syntax or deserialization mapping fails
      * @throws ConfigurationValidationException if bean validation constraints are violated
      */
-    public <C> C configuration(Class<C> configurationClass, YAMLMapper mapper) throws IOException {
+    public <C> C configuration(Class<C> configurationClass, YAMLMapper mapper) {
         Objects.requireNonNull(configurationClass, "configurationClass must not be null");
         Objects.requireNonNull(mapper, "mapper must not be null");
         var parser = new YamlParser(mapper, startupEnvironment.parserFeatures());
