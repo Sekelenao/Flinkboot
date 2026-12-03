@@ -26,17 +26,6 @@
             <artifactId>flinkboot-core</artifactId>
         </dependency>
 
-        <!-- Jakarta Validation (Hibernate Validator) -->
-        <dependency>
-            <groupId>org.hibernate.validator</groupId>
-            <artifactId>hibernate-validator</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.glassfish.expressly</groupId>
-            <artifactId>expressly</artifactId>
-        </dependency>
-
         <!-- Flink dependencies -->
         <dependency>
             <groupId>org.apache.flink</groupId>
