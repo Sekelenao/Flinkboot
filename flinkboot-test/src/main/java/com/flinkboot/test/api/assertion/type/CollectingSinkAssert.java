@@ -70,12 +70,12 @@ public final class CollectingSinkAssert<T> {
      * @throws AssertionError if the sink is not empty
      */
     public CollectingSinkAssert<T> isEmpty() {
-        var actualSize = sink.size();
-        if (actualSize != 0) {
+        var elements = sink.elements();
+        if (!elements.isEmpty()) {
             throw new AssertionFailedError(
-                "Expected sink to be empty, but had size <" + actualSize + ">",
+                "Expected sink to be empty, but had size <" + elements.size() + "> (actual: " + elements + ")",
                 0,
-                actualSize
+                elements.size()
             );
         }
         return this;
