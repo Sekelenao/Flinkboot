@@ -112,11 +112,19 @@ class CollectingSinkAssertTest {
             try (var sink = new CollectingSink<String>()) {
                 var writer = sink.createWriter((WriterInitContext) null);
                 writer.write("event-1", null);
+                writer.write("event-2", null);
 
                 var sinkAssert = new CollectingSinkAssert<>(sink);
                 var exception = assertThrows(AssertionFailedError.class, sinkAssert::isEmpty);
 
-                assertTrue(exception.getMessage().contains("Expected sink to be empty, but had size <1>"));
+                assertAll(
+                    () -> assertEquals(
+                        "Expected sink to be empty, but had size <2> (actual: [event-1, event-2])",
+                        exception.getMessage()
+                    ),
+                    () -> assertEquals(0, exception.getExpected().getValue()),
+                    () -> assertEquals(2, exception.getActual().getValue())
+                );
             }
         }
     }
