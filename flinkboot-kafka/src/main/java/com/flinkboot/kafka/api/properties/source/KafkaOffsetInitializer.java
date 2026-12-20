@@ -1,10 +1,5 @@
 package com.flinkboot.kafka.api.properties.source;
 
-import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
-import org.apache.kafka.clients.consumer.OffsetResetStrategy;
-
-import java.util.Optional;
-
 /**
  * Offset initialization strategies for Kafka sources.
  */
@@ -12,49 +7,36 @@ public enum KafkaOffsetInitializer {
     /**
      * Use the earliest available offset in each partition.
      */
-    EARLIEST(OffsetsInitializer.earliest(), false),
+    EARLIEST(false),
     /**
      * Use the latest available offset (end) in each partition.
      */
-    LATEST(OffsetsInitializer.latest(), false),
+    LATEST(false),
     /**
      * Use committed consumer group offsets.
      */
-    COMMITTED(OffsetsInitializer.committedOffsets(), true),
+    COMMITTED(true),
     /**
      * Use committed consumer group offsets, falling back to earliest if none are committed.
      */
-    COMMITTED_EARLIEST(OffsetsInitializer.committedOffsets(OffsetResetStrategy.EARLIEST), true),
+    COMMITTED_EARLIEST(true),
     /**
      * Use committed consumer group offsets, falling back to latest if none are committed.
      */
-    COMMITTED_LATEST(OffsetsInitializer.committedOffsets(OffsetResetStrategy.LATEST), true),
+    COMMITTED_LATEST(true),
     /**
      * Use offsets corresponding to a specific timestamp (requires {@code timestamp}).
      */
-    TIMESTAMP(null, false),
+    TIMESTAMP(false),
     /**
      * Use explicit partition offsets (requires {@code partitions}).
      */
-    OFFSETS(null, false);
-
-    private final OffsetsInitializer offsetsInitializer;
+    OFFSETS(false);
 
     private final boolean requiresGroupId;
 
-    KafkaOffsetInitializer(OffsetsInitializer offsetsInitializer, boolean requiresGroupId) {
-        this.offsetsInitializer = offsetsInitializer;
+    KafkaOffsetInitializer(boolean requiresGroupId) {
         this.requiresGroupId = requiresGroupId;
-    }
-
-    /**
-     * Creates the corresponding Flink {@link OffsetsInitializer}.
-     *
-     * @return an {@link Optional} containing the corresponding initializer,
-     *         or empty if the strategy requires additional parameters
-     */
-    public Optional<OffsetsInitializer> offsetsInitializer() {
-        return Optional.ofNullable(offsetsInitializer);
     }
 
     /**
