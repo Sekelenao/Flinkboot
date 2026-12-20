@@ -1,6 +1,7 @@
 package com.flinkboot.kafka.api.sink;
 
 import com.flinkboot.kafka.api.properties.sink.KafkaSinkProperties;
+import com.flinkboot.kafka.internal.DeliveryGuaranteeMapper;
 import org.apache.flink.api.common.serialization.SerializationSchema;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchema;
 import org.apache.flink.connector.kafka.sink.KafkaRecordSerializationSchemaBuilder;
@@ -49,7 +50,7 @@ public final class KafkaSinkFactory {
         var builder = KafkaSink.<T>builder()
             .setBootstrapServers(String.join(",", config.bootstrapServers()))
             .setRecordSerializer(serializationSchema)
-            .setDeliveryGuarantee(config.deliveryGuarantee().deliveryGuarantee());
+            .setDeliveryGuarantee(DeliveryGuaranteeMapper.map(config.deliveryGuarantee()));
 
         config.transactionalIdPrefix().ifPresent(builder::setTransactionalIdPrefix);
 

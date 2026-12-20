@@ -1,7 +1,6 @@
 package com.flinkboot.fluss.internal;
 
 import com.flinkboot.fluss.api.properties.source.FlussSourceProperties;
-import com.flinkboot.fluss.api.properties.source.FlussStartupMode;
 import org.apache.fluss.client.initializer.OffsetsInitializer;
 
 import java.util.Objects;
@@ -24,9 +23,17 @@ public final class OffsetsInitializerMapper {
      */
     public static OffsetsInitializer map(FlussSourceProperties config) {
         Objects.requireNonNull(config, "config must not be null");
-        if (config.startupMode() == FlussStartupMode.TIMESTAMP) {
-            return OffsetsInitializer.timestamp(config.startupTimestamp().orElseThrow());
+        var startupMode = Objects.requireNonNull(config.startupMode(), "startupMode must not be null");
+        switch (startupMode) {
+            case EARLIEST:
+                return OffsetsInitializer.earliest();
+            case LATEST:
+                return OffsetsInitializer.latest();
+            case FULL:
+                return OffsetsInitializer.full();
+            case TIMESTAMP:
+                return OffsetsInitializer.timestamp(config.startupTimestamp().orElseThrow());
         }
-        return config.startupMode().offsetsInitializer().orElseThrow();
+        throw new AssertionError("Unsupported startup mode: " + startupMode);
     }
 }

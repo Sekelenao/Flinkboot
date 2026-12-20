@@ -1,9 +1,5 @@
 package com.flinkboot.fluss.api.properties.source;
 
-import org.apache.fluss.client.initializer.OffsetsInitializer;
-
-import java.util.Optional;
-
 /**
  * Startup modes for Apache Fluss sources in Apache Flink pipelines.
  */
@@ -12,35 +8,20 @@ public enum FlussStartupMode {
     /**
      * Start reading from the earliest available offset or log.
      */
-    EARLIEST(OffsetsInitializer.earliest()),
+    EARLIEST,
 
     /**
      * Start reading from the latest available offset.
      */
-    LATEST(OffsetsInitializer.latest()),
+    LATEST,
 
     /**
      * Perform a full snapshot scan followed by continuous log reading (for Primary Key tables).
      */
-    FULL(OffsetsInitializer.full()),
+    FULL,
 
     /**
      * Start reading from a specific timestamp in milliseconds.
      */
-    TIMESTAMP(null);
-
-    private final OffsetsInitializer offsetsInitializer;
-
-    FlussStartupMode(OffsetsInitializer offsetsInitializer) {
-        this.offsetsInitializer = offsetsInitializer;
-    }
-
-    /**
-     * Returns the underlying Fluss {@link OffsetsInitializer} for static modes.
-     *
-     * @return an {@link Optional} containing the initializer for static modes, or empty for timestamp-based mode
-     */
-    public Optional<OffsetsInitializer> offsetsInitializer() {
-        return Optional.ofNullable(offsetsInitializer);
-    }
+    TIMESTAMP
 }
