@@ -12,10 +12,10 @@ Architectural and design trade-offs evaluated and rejected across Flinkboot. Do 
 - **Status**: **REJECTED**
 - **Rationale**: While self-contained internal classes without extension reasons must be `final`, framework integration classes implementing third-party SPIs must remain extensible for downstream adaptability.
 
-## Defensive `.orElseThrow()` Custom Suppliers in Internal Connector Factories
-- **Pattern**: Requiring descriptive exception suppliers for `.orElseThrow()` inside internal factories (e.g. `KafkaSourceFactory`, `FlussSourceFactory`).
+## Defensive `.orElseThrow()` Custom Suppliers & Unvalidated-Config Guards in Internal Factories
+- **Pattern**: Requiring descriptive exception suppliers for `.orElseThrow()`, or adding defensive null/state checks inside internal connector factories and execution customizers (e.g. `KafkaSourceFactory`, `FlussSourceFactory`, `ExecutionEnvironmentFactory`) for properties constructed without Jakarta Bean Validation or with `--flinkboot-configuration-disable-validation`.
 - **Status**: **REJECTED**
-- **Rationale**: Jakarta Bean Validation is Flinkboot's front-door barrier; invalid or contradictory states never reach internal factories once validation passes.
+- **Rationale**: Jakarta Bean Validation is Flinkboot's front-door barrier; invalid, missing, or contradictory states never reach internal factories once validation passes. Disabling validation via `--flinkboot-configuration-disable-validation` is an explicit opt-out by the user.
 
 ## Replacing `Optional.ofNullable` with `if (val == null) return Optional.empty()`
 - **Pattern**: Demanding verbose `if == null` branching instead of `Optional.ofNullable(field)`.

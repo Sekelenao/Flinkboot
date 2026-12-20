@@ -5,13 +5,17 @@
     "java-base",
     "java-flink",
     "ai-authoring",
-    "agent-audit"
+    "agent-audit",
+    "agent-swarm"
   ],
   "git_repository_url": "git@github.com:Sekelenao/AGKIT-TEMPLATE.git",
   "managed_files": {
     ".agents/agents/code-scanner.md": "9d3a7b213947d58d1013d1c2f3ecbf60868a8ce147d80259fbf28aff2697859a",
+    ".agents/agents/implementer.md": "c82e226d100089cc2d67060aee1d8d2c946f8a79e374a6db43cb9aa638f594cc",
+    ".agents/agents/orchestrator.md": "3ca09b8a128372ba88dd6657f5624e1c4aeadefa7ae752d2c4f247900b809a6d",
     ".agents/agents/pr-reviewer.md": "131497f5a151e1439352c2edc2cb4ae3c6e7977730bfec62b4a0ff64d8ed3717",
     ".agents/agents/prod-auditor.md": "e4603077cb93614026bd3cd3ec951cf93fbe85cc283fb4f3623cc122ef0d3e51",
+    ".agents/agents/refiner.md": "e0046303263bc8fd8cd64e70b8fbff47312655bd10041952abca94a33bc568ba",
     ".agents/agents/test-auditor.md": "ec1b9526cf91d6034534e23c5a786ffe0a3702408a6b119139be08042e8d2c12",
     ".agents/skills/agent-authoring/SKILL.md": "39ec432be83c4df15b1a9cd66650b7fdb55db979bac8921eae235f308a54beae",
     ".agents/skills/flink-hot-path/SKILL.md": "f023b5dcdde53b6157e4f43ee2e1cbcaea7471cf7057b0be8bb73f270249cd8a",
