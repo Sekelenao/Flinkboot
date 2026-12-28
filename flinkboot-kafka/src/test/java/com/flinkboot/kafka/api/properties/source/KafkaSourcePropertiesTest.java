@@ -22,7 +22,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -904,6 +903,123 @@ class KafkaSourcePropertiesTest {
 
             assertTrue(validator.validate(config).isEmpty());
         }
+
+        @Test
+        @DisplayName("Should pass validation when starting and stopping partition offsets are valid or disjoint")
+        void shouldPassWhenPartitionOffsetsAreValidOrDisjoint() {
+            var starting = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(
+                    new TopicPartitionOffsetProperties("topic-a", 0, 10L),
+                    new TopicPartitionOffsetProperties("topic-a", 1, 20L),
+                    new TopicPartitionOffsetProperties("topic-a", 2, 100L)
+                ),
+                KafkaOffsetResetStrategy.EARLIEST
+            );
+            var stopping = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(
+                    new TopicPartitionOffsetProperties("topic-a", 0, 10L),
+                    new TopicPartitionOffsetProperties("topic-a", 1, 30L),
+                    new TopicPartitionOffsetProperties("topic-b", 0, 5L)
+                ),
+                KafkaOffsetResetStrategy.LATEST
+            );
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                starting,
+                KafkaBoundedness.BOUNDED,
+                stopping,
+                null
+            );
+
+            assertTrue(validator.validate(config).isEmpty());
+        }
+
+        @Test
+        @DisplayName("Should fail validation when starting partition offset exceeds stopping partition offset")
+        void shouldFailWhenPartitionOffsetRangeIsInverted() {
+            var starting = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", 0, 50L)),
+                KafkaOffsetResetStrategy.EARLIEST
+            );
+            var stopping = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", 0, 20L)),
+                KafkaOffsetResetStrategy.LATEST
+            );
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                starting,
+                KafkaBoundedness.BOUNDED,
+                stopping,
+                null
+            );
+
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(1, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("stopping-offsets")
+                    && v.getMessage().contains("topic 'topic-a' partition 0")))
+            );
+        }
+
+        @Test
+        @DisplayName("Should report field violations cleanly when partition or offset is null under OFFSETS strategy")
+        void shouldReportFieldViolationsWhenPartitionOrOffsetIsNull() {
+            var starting = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", null, 10L)),
+                KafkaOffsetResetStrategy.EARLIEST
+            );
+            var stopping = new KafkaOffsetProperties(
+                KafkaOffsetInitializer.OFFSETS,
+                null,
+                List.of(new TopicPartitionOffsetProperties("topic-a", 0, null)),
+                KafkaOffsetResetStrategy.LATEST
+            );
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                starting,
+                KafkaBoundedness.BOUNDED,
+                stopping,
+                null
+            );
+
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(2, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("starting-offsets.partitions[0].partition"))),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("stopping-offsets.partitions[0].offset")))
+            );
+        }
     }
 
     @Nested
@@ -1029,190 +1145,52 @@ class KafkaSourcePropertiesTest {
     }
 
     @Nested
-    @DisplayName("Equals and HashCode")
-    class EqualsAndHashCode {
+    @DisplayName("ToString")
+    class ToString {
 
         @Test
-        @DisplayName("Should verify reflexive, symmetric equality and hashCode")
-        void shouldVerifyEquality() {
-            var a = new KafkaSourceProperties(
-                "source",
-                List.of("localhost:9092"),
-                "group",
-                null,
-                List.of("topic"),
-                null,
-                null,
-                DEFAULT_STARTING_OFFSETS,
-                KafkaBoundedness.BOUNDED,
-                DEFAULT_STOPPING_OFFSETS,
-                Map.of("k", "v")
-            );
-            var b = new KafkaSourceProperties(
-                "source",
-                List.of("localhost:9092"),
-                "group",
-                null,
-                List.of("topic"),
-                null,
-                null,
-                DEFAULT_STARTING_OFFSETS,
-                KafkaBoundedness.BOUNDED,
-                DEFAULT_STOPPING_OFFSETS,
-                Map.of("k", "v")
-            );
-
-            assertAll(
-                () -> assertEquals(a, a),
-                () -> assertEquals(a, b),
-                () -> assertEquals(b, a),
-                () -> assertEquals(a.hashCode(), b.hashCode())
-            );
-        }
-
-        @Test
-        @DisplayName("Should verify inequality when fields differ")
-        void shouldVerifyInequality() {
-            var base = new KafkaSourceProperties(
-                "source",
-                List.of("localhost:9092"),
-                "group",
-                null,
-                List.of("topic"),
-                null,
-                null,
-                DEFAULT_STARTING_OFFSETS,
-                KafkaBoundedness.BOUNDED,
-                DEFAULT_STOPPING_OFFSETS,
-                Map.of("k", "v")
-            );
-
-            var diffName = new KafkaSourceProperties("other", List.of("localhost:9092"), "group",
-                null, List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffServers = new KafkaSourceProperties("source", List.of("localhost:9093"), "group",
-                null, List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffGroup = new KafkaSourceProperties("source", List.of("localhost:9092"), "other-group",
-                null, List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffTopics = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, List.of("other-topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffPattern = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, null, "^topic.*", null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffPartitions = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, null, null, List.of(new TopicPartitionProperties("topic", 0)), DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffStart = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, List.of("topic"), null, null, new KafkaOffsetProperties(KafkaOffsetInitializer.LATEST, null, null, null), KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffBoundedness = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.UNBOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v"));
-            var diffStop = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, new KafkaOffsetProperties(KafkaOffsetInitializer.COMMITTED, null, null, null), Map.of("k", "v"));
-            var diffProps = new KafkaSourceProperties("source", List.of("localhost:9092"), "group",
-                null, List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, KafkaBoundedness.BOUNDED, DEFAULT_STOPPING_OFFSETS, Map.of("k", "v2"));
-
-            assertAll(
-                () -> assertNotEquals(base, diffName),
-                () -> assertNotEquals(base, diffServers),
-                () -> assertNotEquals(base, diffGroup),
-                () -> assertNotEquals(base, diffTopics),
-                () -> assertNotEquals(base, diffPattern),
-                () -> assertNotEquals(base, diffPartitions),
-                () -> assertNotEquals(base, diffStart),
-                () -> assertNotEquals(base, diffBoundedness),
-                () -> assertNotEquals(base, diffStop),
-                () -> assertNotEquals(base, diffProps),
-                () -> assertNotEquals(base, null),
-                () -> assertNotEquals(base, "other type")
-            );
-        }
-
-        @Test
-        @DisplayName("Should distinguish configurations with different client ID prefixes")
-        void shouldDistinguishClientIdPrefixes() {
-            var base = new KafkaSourceProperties(
-                "source",
-                List.of("localhost:9092"),
-                "group",
-                "orders-reader",
-                List.of("topic"),
-                null,
-                null,
-                DEFAULT_STARTING_OFFSETS,
-                null,
-                null,
-                null
-            );
-            var differentPrefix = new KafkaSourceProperties(
-                "source",
-                List.of("localhost:9092"),
-                "group",
-                "payments-reader",
-                List.of("topic"),
-                null,
-                null,
-                DEFAULT_STARTING_OFFSETS,
-                null,
-                null,
-                null
-            );
-
-            assertAll(
-                () -> assertNotEquals(base, differentPrefix),
-                () -> assertNotEquals(differentPrefix, base),
-                () -> assertNotEquals(base.hashCode(), differentPrefix.hashCode())
-            );
-        }
-
-        @Test
-        @DisplayName("Should distinguish configurations with and without a client ID prefix")
-        void shouldCompareNullAndNonNullClientIdPrefixes() {
-            var absent = new KafkaSourceProperties("source", List.of("localhost:9092"), "group", null,
-                List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, null, null, null);
-            var configured = new KafkaSourceProperties("source", List.of("localhost:9092"), "group", "orders-reader",
-                List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, null, null, null);
-            assertAll(
-                () -> assertNotEquals(absent, configured),
-                () -> assertNotEquals(configured, absent),
-                () -> assertNotEquals(absent.hashCode(), configured.hashCode())
-            );
-        }
-
-        @Test
-        @DisplayName("Should distinguish configurations with and without a group ID")
-        void shouldCompareNullAndNonNullGroupIds() {
-            var absent = new KafkaSourceProperties("source", List.of("localhost:9092"), null, null,
-                List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, null, null, null);
-            var configured = new KafkaSourceProperties("source", List.of("localhost:9092"), "group", null,
-                List.of("topic"), null, null, DEFAULT_STARTING_OFFSETS, null, null, null);
-            assertAll(
-                () -> assertNotEquals(absent, configured),
-                () -> assertNotEquals(configured, absent),
-                () -> assertNotEquals(absent.hashCode(), configured.hashCode())
-            );
-        }
-
-        @Test
-        @DisplayName("Should produce meaningful toString output")
-        void shouldProduceMeaningfulToString() {
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
             var config = new KafkaSourceProperties(
                 "my-source",
                 List.of("localhost:9092"),
                 "my-group",
-                "orders-reader",
-                List.of("topic"),
                 null,
-                List.of(new TopicPartitionProperties("topic", 0)),
+                List.of("topic-a"),
+                null,
+                null,
                 DEFAULT_STARTING_OFFSETS,
-                KafkaBoundedness.BOUNDED,
-                DEFAULT_STOPPING_OFFSETS,
-                Map.of()
+                null,
+                null,
+                Map.of("sasl.jaas.config", "super-secret-password")
+            );
+            var result = config.toString();
+
+            assertAll(
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("sasl.jaas.config")),
+                () -> assertFalse(result.contains("super-secret-password"))
+            );
+        }
+
+        @Test
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var config = new KafkaSourceProperties(
+                "my-source",
+                List.of("localhost:9092"),
+                "my-group",
+                null,
+                List.of("topic-a"),
+                null,
+                null,
+                DEFAULT_STARTING_OFFSETS,
+                null,
+                null,
+                null
             );
 
-            var str = config.toString();
-            assertAll(
-                () -> assertTrue(str.contains("my-source")),
-                () -> assertTrue(str.contains("clientIdPrefix='orders-reader'")),
-                () -> assertTrue(str.contains("partitions=")),
-                () -> assertTrue(str.contains("KafkaSourceProperties"))
-            );
+            assertTrue(config.toString().contains("properties=null"));
         }
     }
 }

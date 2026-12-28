@@ -48,11 +48,14 @@ public final class TypeInformationAssert<T> {
      * whose parameters would otherwise be erased.
      *
      * @param typeHint the type hint describing the target type to validate
-     * @throws NullPointerException if {@code typeHint} is {@code null}
+     * @throws NullPointerException if {@code typeHint} is {@code null} or resolves to a {@code null} {@link TypeInformation}
      */
     public TypeInformationAssert(TypeHint<T> typeHint) {
         Objects.requireNonNull(typeHint, "TypeHint to assert must not be null");
-        this.typeInfo = TypeInformation.of(typeHint);
+        this.typeInfo = Objects.requireNonNull(
+            TypeInformation.of(typeHint),
+            "TypeHint must resolve to a non-null TypeInformation"
+        );
     }
 
     /**

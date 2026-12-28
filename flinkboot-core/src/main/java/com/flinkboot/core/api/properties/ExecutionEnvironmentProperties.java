@@ -9,6 +9,7 @@ import com.flinkboot.core.api.properties.restart.RestartStrategyProperties;
 import com.flinkboot.core.api.properties.savepoint.SavepointRestoreProperties;
 import com.flinkboot.core.api.properties.state.StateBackendProperties;
 import com.flinkboot.core.internal.annotation.Generated;
+import com.flinkboot.core.internal.properties.PropertiesSummary;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -177,7 +178,7 @@ public final class ExecutionEnvironmentProperties implements Serializable {
             ", stateBackend=" + stateBackend +
             ", savepointRestore=" + savepointRestore +
             ", localWebUi=" + localWebUi +
-            ", properties=" + properties +
+            ", properties=" + PropertiesSummary.summarize(properties) +
             '}';
     }
 }

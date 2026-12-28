@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.flinkboot</groupId>
         <artifactId>flinkboot</artifactId>
-        <version>0.6.0-2.3</version>
+        <version>0.7.0-2.3</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -24,17 +24,26 @@
         <!-- Flink dependencies -->
         <dependency>
             <groupId>org.apache.flink</groupId>
-            <artifactId>flink-streaming-java</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.flink</groupId>
             <artifactId>flink-core</artifactId>
+        </dependency>
+
+        <!-- Assertions -->
+        <dependency>
+            <groupId>org.opentest4j</groupId>
+            <artifactId>opentest4j</artifactId>
+            <scope>compile</scope>
         </dependency>
 
         <!--   Test   -->
         <dependency>
             <groupId>com.flinkboot</groupId>
             <artifactId>flinkboot-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-streaming-java</artifactId>
             <scope>test</scope>
         </dependency>
 
@@ -47,7 +56,7 @@
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
-            <scope>provided</scope>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>

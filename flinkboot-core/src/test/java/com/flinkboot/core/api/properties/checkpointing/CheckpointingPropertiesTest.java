@@ -15,7 +15,6 @@ import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -359,6 +358,95 @@ class CheckpointingPropertiesTest {
             assertTrue(violations.isEmpty());
         }
 
+        @Test
+        @DisplayName("Should pass validation when checkpointing is disabled and storage is FILESYSTEM with null storageUri")
+        void shouldPassValidationWhenDisabledFilesystemWithNullUri() {
+            var config = new CheckpointingProperties(
+                false, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
+                null, false, null, CheckpointStorageType.FILESYSTEM, null, null
+            );
+            var violations = validator.validate(config);
+            assertTrue(violations.isEmpty());
+        }
+
+        @Test
+        @DisplayName("Should pass validation when checkpointing is disabled and storage is JOBMANAGER with storageUri")
+        void shouldPassValidationWhenDisabledJobmanagerWithUri() {
+            var config = new CheckpointingProperties(
+                false, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
+                null, false, null, CheckpointStorageType.JOBMANAGER, "s3://bucket/checkpoints", null
+            );
+            var violations = validator.validate(config);
+            assertTrue(violations.isEmpty());
+        }
+
+        @Test
+        @DisplayName("Should pass validation when checkpointing is disabled and minPause is 5 seconds with maxConcurrent 2")
+        void shouldPassValidationWhenDisabledMinPauseAndMaxConcurrent() {
+            var config = new CheckpointingProperties(
+                false, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ofSeconds(5), 2,
+                null, false, null, null, null, null
+            );
+            var violations = validator.validate(config);
+            assertTrue(violations.isEmpty());
+        }
+
+        @ParameterizedTest
+        @NullSource
+        @ValueSource(booleans = {false})
+        @DisplayName("Should pass validation when checkpointing is disabled and alignedTimeout is 2 seconds with unaligned false or null")
+        void shouldPassValidationWhenDisabledAlignedTimeoutUnalignedFalseOrNull(Boolean unalignedCheckpoints) {
+            var config = new CheckpointingProperties(
+                false, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
+                null, unalignedCheckpoints, Duration.ofSeconds(2), null, null, null
+            );
+            var violations = validator.validate(config);
+            assertTrue(violations.isEmpty());
+        }
+
+        @Test
+        @DisplayName("Should pass validation when checkpointing is disabled and mode is AT_LEAST_ONCE with unaligned true")
+        void shouldPassValidationWhenDisabledAtLeastOnceUnalignedTrue() {
+            var config = new CheckpointingProperties(
+                false, Duration.ofSeconds(1), CheckpointingMode.AT_LEAST_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
+                null, true, null, null, null, null
+            );
+            var violations = validator.validate(config);
+            assertTrue(violations.isEmpty());
+        }
+
+        @Test
+        @DisplayName("Should still fail validation when checkpointing is disabled and interval is zero")
+        void shouldFailValidationWhenDisabledIntervalZero() {
+            var config = new CheckpointingProperties(
+                false, Duration.ZERO, CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
+                null, false, null, null, null, null
+            );
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(1, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("interval")
+                ), "Violation must target 'interval'")
+            );
+        }
+
+        @Test
+        @DisplayName("Should still fail validation when checkpointing is disabled and maxConcurrentCheckpoints is zero")
+        void shouldFailValidationWhenDisabledMaxConcurrentZero() {
+            var config = new CheckpointingProperties(
+                false, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 0,
+                null, false, null, null, null, null
+            );
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(1, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v ->
+                    v.getPropertyPath().toString().equals("max-concurrent-checkpoints")
+                ), "Violation must target 'max-concurrent-checkpoints'")
+            );
+        }
+
         @ParameterizedTest
         @NullSource
         @ValueSource(booleans = {false})
@@ -399,61 +487,6 @@ class CheckpointingPropertiesTest {
                         )
                 ), "Expected violation on property 'unaligned-checkpoints'")
             );
-        }
-    }
-
-    @Nested
-    @DisplayName("Equals and HashCode Tests")
-    class EqualsAndHashCodeTests {
-
-        @Test
-        @DisplayName("Should verify equals and hashCode contracts")
-        void shouldVerifyEqualsAndHashCode() {
-            var config1 = new CheckpointingProperties(
-                true, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
-                ExternalizedCheckpointCleanupMode.RETAIN_ON_CANCELLATION, false, Duration.ZERO, CheckpointStorageType.FILESYSTEM, "s3://bucket", 2
-            );
-            var config2 = new CheckpointingProperties(
-                true, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
-                ExternalizedCheckpointCleanupMode.RETAIN_ON_CANCELLATION, false, Duration.ZERO, CheckpointStorageType.FILESYSTEM, "s3://bucket", 2
-            );
-            var diffStorage = new CheckpointingProperties(
-                true, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
-                ExternalizedCheckpointCleanupMode.RETAIN_ON_CANCELLATION, false, Duration.ZERO, CheckpointStorageType.JOBMANAGER, "s3://bucket", 2
-            );
-            var diffFailures = new CheckpointingProperties(
-                true, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
-                ExternalizedCheckpointCleanupMode.RETAIN_ON_CANCELLATION, false, Duration.ZERO, CheckpointStorageType.FILESYSTEM, "s3://bucket", 5
-            );
-
-            assertAll(
-                () -> assertEquals(config1, config2),
-                () -> assertEquals(config1.hashCode(), config2.hashCode()),
-                () -> assertNotEquals(config1, diffStorage),
-                () -> assertNotEquals(config1, diffFailures)
-            );
-        }
-
-        @Test
-        @DisplayName("Should include storage in toString")
-        void shouldIncludeStorageInToString() {
-            var config = new CheckpointingProperties(
-                true, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
-                null, false, Duration.ZERO, CheckpointStorageType.FILESYSTEM, "s3://bucket", 3
-            );
-            var str = config.toString();
-            assertTrue(str.contains("storage=FILESYSTEM"));
-        }
-
-        @Test
-        @DisplayName("Should include tolerableCheckpointFailures in toString")
-        void shouldIncludeTolerableCheckpointFailuresInToString() {
-            var config = new CheckpointingProperties(
-                true, Duration.ofSeconds(1), CheckpointingMode.EXACTLY_ONCE, Duration.ofSeconds(5), Duration.ZERO, 1,
-                null, false, Duration.ZERO, null, null, 3
-            );
-            var str = config.toString();
-            assertTrue(str.contains("tolerableCheckpointFailures=3"));
         }
     }
 

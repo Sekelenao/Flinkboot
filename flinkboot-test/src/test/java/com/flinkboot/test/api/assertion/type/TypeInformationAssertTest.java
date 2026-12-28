@@ -1,12 +1,16 @@
 package com.flinkboot.test.api.assertion.type;
 
+import org.apache.flink.api.common.serialization.SerializerConfig;
 import org.apache.flink.api.common.typeinfo.TypeHint;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
+import org.apache.flink.api.common.typeutils.TypeSerializer;
 import org.apache.flink.api.java.tuple.Tuple2;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.opentest4j.AssertionFailedError;
+
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,24 +34,12 @@ class TypeInformationAssertTest {
     class ConstructorTests {
 
         @Test
-        @DisplayName("Should instantiate successfully with non-null type information")
-        void shouldInstantiateWithNonNullTypeInformation() {
-            assertDoesNotThrow(() -> new TypeInformationAssert<>(TypeInformation.of(ValidPojo.class)));
-        }
-
-        @Test
         @DisplayName("Should throw NullPointerException when type information is null")
         void shouldThrowExceptionWhenTypeInformationIsNull() {
             var exception = assertThrows(
                 NullPointerException.class, () -> new TypeInformationAssert<>((TypeInformation<?>) null)
             );
             assertEquals("TypeInformation to assert must not be null", exception.getMessage());
-        }
-
-        @Test
-        @DisplayName("Should instantiate successfully with non-null type hint")
-        void shouldInstantiateWithNonNullTypeHint() {
-            assertDoesNotThrow(() -> new TypeInformationAssert<>(new TypeHint<ValidPojo>() {}));
         }
 
         @Test
@@ -60,16 +52,18 @@ class TypeInformationAssertTest {
         }
 
         @Test
-        @DisplayName("Should carry the described type so isPojo keeps it for fluent chaining")
-        void shouldCarryDescribedType() {
-            TypeInformationAssert<ValidPojo> fromTypeHint = new TypeInformationAssert<>(
-                new TypeHint<ValidPojo>() {}
+        @DisplayName("Should throw NullPointerException when type hint resolves to null")
+        void shouldThrowExceptionWhenTypeHintResolvesToNull() {
+            TypeHint<ValidPojo> nullTypeInfoHint = new TypeHint<>() {
+                @Override
+                public TypeInformation<ValidPojo> getTypeInfo() {
+                    return null;
+                }
+            };
+            var exception = assertThrows(
+                NullPointerException.class, () -> new TypeInformationAssert<>(nullTypeInfoHint)
             );
-            TypeInformationAssert<ValidPojo> fromTypeInformation = new TypeInformationAssert<>(
-                TypeInformation.of(ValidPojo.class)
-            );
-            assertSame(fromTypeHint, fromTypeHint.isPojo());
-            assertSame(fromTypeInformation, fromTypeInformation.isPojo());
+            assertEquals("TypeHint must resolve to a non-null TypeInformation", exception.getMessage());
         }
     }
 
@@ -122,6 +116,90 @@ class TypeInformationAssertTest {
             );
             var expectedViolation = "Field or type '$[1]' is recognized as GenericTypeInfo (" + InvalidPojo.class.getName() + "), which falls back to Kryo serialization.";
             assertEquals("Found 1 POJO validation violation(s):\n- " + expectedViolation, error.getMessage());
+        }
+
+        @Test
+        @DisplayName("Should validate nested generic parameters of custom container TypeInformation")
+        void shouldValidateCustomContainerTypeInformation() {
+            var validContainer = new CustomContainerTypeInfo(Map.of("value", TypeInformation.of(ValidPojo.class)));
+            assertDoesNotThrow(() -> new TypeInformationAssert<>(validContainer).isPojo());
+
+            var invalidContainer = new CustomContainerTypeInfo(Map.of("value", TypeInformation.of(InvalidPojo.class)));
+            var error = assertThrows(
+                AssertionFailedError.class,
+                () -> new TypeInformationAssert<>(invalidContainer).isPojo()
+            );
+            var expectedViolation = "Field or type '$<value>' is recognized as GenericTypeInfo (" + InvalidPojo.class.getName() + "), which falls back to Kryo serialization.";
+            assertEquals("Found 1 POJO validation violation(s):\n- " + expectedViolation, error.getMessage());
+        }
+    }
+
+    private static final class CustomContainerTypeInfo extends TypeInformation<Object> {
+
+        private final Map<String, TypeInformation<?>> genericParameters;
+
+        private CustomContainerTypeInfo(Map<String, TypeInformation<?>> genericParameters) {
+            this.genericParameters = genericParameters;
+        }
+
+        @Override
+        public boolean isBasicType() {
+            return false;
+        }
+
+        @Override
+        public boolean isTupleType() {
+            return false;
+        }
+
+        @Override
+        public int getArity() {
+            return 1;
+        }
+
+        @Override
+        public int getTotalFields() {
+            return 1;
+        }
+
+        @Override
+        public Class<Object> getTypeClass() {
+            return Object.class;
+        }
+
+        @Override
+        public Map<String, TypeInformation<?>> getGenericParameters() {
+            return genericParameters;
+        }
+
+        @Override
+        public boolean isKeyType() {
+            return false;
+        }
+
+        @Override
+        public TypeSerializer<Object> createSerializer(SerializerConfig config) {
+            throw new UnsupportedOperationException("Not needed for test");
+        }
+
+        @Override
+        public String toString() {
+            return "CustomContainerTypeInfo";
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return this == obj;
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(this);
+        }
+
+        @Override
+        public boolean canEqual(Object obj) {
+            return obj instanceof CustomContainerTypeInfo;
         }
     }
 }

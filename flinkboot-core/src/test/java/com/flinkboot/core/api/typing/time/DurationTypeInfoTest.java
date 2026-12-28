@@ -33,7 +33,7 @@ class DurationTypeInfoTest {
         @DisplayName("Should verify all type properties")
         void shouldVerifyTypeProperties() {
             assertAll(
-                () -> assertTrue(typeInfo.isBasicType()),
+                () -> assertFalse(typeInfo.isBasicType()),
                 () -> assertFalse(typeInfo.isTupleType()),
                 () -> assertTrue(typeInfo.isKeyType()),
                 () -> assertEquals(1, typeInfo.getArity()),

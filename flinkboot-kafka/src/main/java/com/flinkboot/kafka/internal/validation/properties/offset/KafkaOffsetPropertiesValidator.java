@@ -24,6 +24,7 @@ public final class KafkaOffsetPropertiesValidator {
             "partitions",
             properties -> !properties.partitions().isEmpty()
         ),
+        new KafkaOffsetDuplicatePartitionRule(),
         new KafkaOffsetStrategyFieldRule(
             KafkaOffsetInitializer.OFFSETS,
             "reset-strategy",

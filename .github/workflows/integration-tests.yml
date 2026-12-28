@@ -1,0 +1,40 @@
+name: Nightly Integration Tests
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  schedule:
+    # Runs every day at 02:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v6
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Integration Tests
+        run: mvn -B verify -DskipITs=false -T 1C --file pom.xml
+
+      - name: Upload Failsafe Reports on Failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failsafe-test-reports
+          path: '**/target/failsafe-reports/'
+          retention-days: 7

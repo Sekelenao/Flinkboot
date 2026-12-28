@@ -48,7 +48,7 @@ public final class SavepointRestoreCustomizer implements EnvironmentCustomizer {
     }
 
     private void applyRestoreMode(RestoreMode restoreMode) {
-        var flinkRestoreMode = RecoveryClaimMode.valueOf(restoreMode.toString());
+        var flinkRestoreMode = RecoveryClaimMode.valueOf(restoreMode.name());
         toConfigure.set(StateRecoveryOptions.RESTORE_MODE, flinkRestoreMode);
     }
 }

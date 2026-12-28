@@ -12,6 +12,73 @@ All notable user-facing changes to this project are documented in this file.
 
 ---
 
+## [0.7.0-2.3]
+
+> [!NOTE]
+> Includes all features, fixes, and breaking changes from `[0.7.0-1.20]` below, adapted for Apache Flink `2.3.0`.
+
+### 🔵 Flink 2.3 Specific Notes
+- **Apache Flink Version**: Remains on Apache Flink `2.3.0` (the `1.20.6` upgrade in `#527` applies only to `0.7.0-1.20`).
+- **JPMS `com.flinkboot.core` Module Descriptor (#476)**: Declares `requires transitive flink.runtime;` instead of `flink.streaming.java` (the Flink 1.20 split-package note for `flink.core` does not apply to Flink `2.3`).
+
+---
+
+## [0.7.0-1.20]
+
+### 🔴 Breaking Changes
+
+#### flinkboot-core
+- **Remove Checked `IOException` from `Flinkboot.configuration(...)` (#480)**: Removed `throws IOException` from all three `Flinkboot.configuration(...)` overloads and `readConfigurations`. Any `IOException` thrown while closing a configuration resource stream is now wrapped into an unchecked `ResourceAccessException` (callers that previously caught checked `IOException` around `Flinkboot.configuration(...)` must remove the unreachable `catch` block).
+- **Case-Sensitive YAML Property Keys**: Disabled `MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES` in `YamlParser` and restored exact key casing in `MergeProcessor`. Configuration property keys must now match their canonical casing (enum values remain case-insensitive), preventing case-sensitive `Map<String, ?>` entries from being rejected or overwritten during YAML merging while keeping `permitOverride=false` strictly enforced.
+
+#### flinkboot-kafka
+- **Decouple Configuration Enums from Flink and Kafka SDK Types (#537)**: Removed runtime-typed mapping accessors `KafkaOffsetInitializer.offsetsInitializer()`, `KafkaOffsetResetStrategy.offsetResetStrategy()`, and `KafkaDeliveryGuarantee.deliveryGuarantee()` so connector configuration enums remain pure domain types (matching `flinkboot-core`). Internal mappers (`OffsetInitializerMapper`, `DeliveryGuaranteeMapper`) now handle all runtime translation, and `flinkboot-kafka` no longer declares `requires transitive kafka.clients;`.
+
+#### flinkboot-fluss
+- **Decouple `FlussStartupMode` from Fluss SDK Types (#489, #537)**: Removed `FlussStartupMode.fromTimestamp(long)` and `FlussStartupMode.offsetsInitializer()` from the public configuration enum; `OffsetsInitializerMapper` now constructs all Fluss `OffsetsInitializer` instances internally.
+
+### 🟢 Features & Enhancements
+
+#### flinkboot-test
+- **Framework-Agnostic Test Assertions via OpenTest4J (#452)**: Replaced `junit-jupiter` with `org.opentest4j:opentest4j` in `flinkboot-test` and `module-info.java` so assertion helpers no longer require JUnit Jupiter on the compile or runtime classpath.
+- **Unshadowed `assertThatObject(T)` Factory Method (#449)**: Added `FlinkbootAssertions.assertThatObject(T)` returning `ObjectAssert<T>` so types shadowed by more specific `assertThat(...)` overloads (such as custom `TypeInformation<T>` instances) can be asserted with `.isSerializable()` without casting to `Object`.
+
+#### BOM & Dependencies
+- **Apache Flink 1.20.6 (#527)**: Upgraded managed Apache Flink dependencies from `1.20.5` to `1.20.6`.
+
+### 🔵 Fixes & Diagnostics
+
+#### flinkboot-test
+- **Include Collected Elements in `CollectingSinkAssert.isEmpty()` Failure Message (#453)**: Updated `CollectingSinkAssert.isEmpty()` to snapshot `sink.elements()` once and include the actual collected elements alongside the size in failure messages for easier diagnostics.
+- **Guard Against Null `TypeInformation` Resolved from `TypeHint` (#495)**: Updated `TypeInformationAssert(TypeHint<T>)` to fail fast with a descriptive `NullPointerException` when `TypeInformation.of(typeHint)` returns `null`.
+- **Traverse Custom `TypeInformation` Generic Parameters in `PojoValidator` (#493)**: Added a fallback structural `GenericParametersTypeHandler` registered last in `PojoValidator` to traverse `TypeInformation.getGenericParameters()` entries (using `<key>` path suffixes) on custom container `TypeInformation` types, catching nested `GenericTypeInfo` and `MissingTypeInfo` violations during `isPojo()` checks.
+- **Atomic `append`/`clear` in `CollectingSinkRegistry` (#448)**: Updated `CollectingSinkRegistry.append` to use `ConcurrentHashMap.compute` so queue lookup/creation and element insertion execute atomically under the bin lock without racing against `clear`, and documented in `CollectingSink` that `executeAsync()` jobs must be cancelled and terminated before `close()` runs.
+
+#### flinkboot-core
+- **Summarize `properties` Map in DTO `toString()` (#485)**: Added `PropertiesSummary.summarize(Map<?, ?>)` in `flinkboot-core` and updated `toString()` in `ExecutionEnvironmentProperties`, `KafkaSourceProperties`, `KafkaSinkProperties`, `FlussSourceProperties`, and `FlussSinkProperties` to render `<N entries>` (or `null`) instead of printing raw `properties` map entries.
+- **Attach Mismatched Sub-Block Violation to Offending Sub-Block (#484)**: Updated `RestartStrategySubBlockRule` to attach mismatched restart-strategy sub-block violations to `blockName` (e.g. `fixed-delay`, `failure-rate`, `exponential-delay`) instead of `type`, while keeping missing-`type` violations attached to `type`.
+- **Include Resource Location in `YamlParsingException` (#477)**: Updated `Flinkboot.readConfigurations` to enrich `YamlParsingException` with the failing resource `location` while preserving the original cause.
+- **Fall Back to `ClasspathResource` Classloader When TCCL Lacks Resource (#478)**: Updated `ClasspathResource.inputStream()` to fall back to `ClasspathResource.class.getClassLoader()` when the thread context classloader is non-null but does not contain the requested resource, before throwing `ResourceNotFoundException`.
+- **Declare Transitive JPMS Dependencies in `com.flinkboot.core` (#476)**: Updated `com.fasterxml.jackson.dataformat.yaml`, `jakarta.validation`, and `flink.streaming.java` to `requires transitive` in `flinkboot-core/src/main/java/module-info.java` so modular consumers can compile against exported APIs without extra `requires` directives (`flink.core` remains omitted due to the Flink 1.20 `org.apache.flink.streaming.api.operators` split package with `flink.streaming.java`, requiring `--add-reads <module>=ALL-UNNAMED`).
+- **Enable `execution.buffer-timeout.enabled` for Non-Negative `buffer-timeout` (#470)**: Updated `ExecutionCustomizer.applyBufferTimeout` to explicitly set `ExecutionOptions.BUFFER_TIMEOUT_ENABLED` to `true` alongside `ExecutionOptions.BUFFER_TIMEOUT` for zero and positive durations, preventing cluster defaults from silently disabling configured buffer timeouts.
+- **Skip cross-field rules when checkpointing is disabled (#473)**: Updated `CheckpointingPropertiesValidator` to return `true` without evaluating cross-field rules when `checkpointing.enabled` is explicitly `false`, allowing multi-file override setups with dormant fields. Single-field bean validation constraints still apply.
+- **Restrict `max-parallelism` to `[1, 32768]` (#471)**: Replaced `@Positive` with `@Range(min = 1, max = 32768)` on `ExecutionProperties.maxParallelism`, rejecting values outside Flink's `KeyGroupRangeAssignment.UPPER_BOUND_MAX_PARALLELISM` during configuration validation instead of failing at runtime.
+- **Strict Positivity Check in `CheckpointingConcurrencyRule` (#434)**: Updated `CheckpointingConcurrencyRule` to check `minPause.get().compareTo(Duration.ZERO) > 0` instead of `!minPause.get().isZero()`, preventing negative `min-pause-between-checkpoints` values from emitting a contradictory concurrency violation alongside `@DurationMin(millis = 0)`.
+- **DurationTypeInfo.isBasicType() Returns False (#472)**: `DurationTypeInfo.isBasicType()` now returns `false` — the class does not extend Flink's `BasicTypeInfo`, so returning `true` could mislead Flink internals expecting a `BasicTypeInfo` or `FieldParser`.
+
+#### flinkboot-kafka
+- **Declare Transitive `jakarta.validation` Dependency in `com.flinkboot.kafka` (#532)**: Updated `jakarta.validation` to `requires transitive` in `flinkboot-kafka/src/main/java/module-info.java` so modular consumers can compile against exported validation-annotated APIs without an explicit `requires jakarta.validation;` directive.
+- **Reject Duplicate `(topic, partition)` Entries in `KafkaOffsetPropertiesValidator` (#487)**: Added `KafkaOffsetDuplicatePartitionRule` to reject duplicate `(topic, partition)` pairs in `KafkaOffsetProperties.partitions` during Jakarta Bean Validation so they are aggregated with other configuration violations, while keeping the existing guard in `OffsetInitializerMapper`.
+- **Reject Inverted Per-Partition Offsets in `KafkaSourcePropertiesValidator` (#488)**: Added `KafkaOffsetPartitionRangeRule` to reject configurations where both `starting-offsets` and `stopping-offsets` use `KafkaOffsetInitializer.OFFSETS` and specify a shared `(topic, partition)` with `starting.offset > stopping.offset`.
+- **Reject Inverted Offset Timestamps in `KafkaSourcePropertiesValidator` (#438)**: Added `KafkaOffsetTimestampRangeRule` to reject configurations where both `starting-offsets` and `stopping-offsets` use `KafkaOffsetInitializer.TIMESTAMP` with `starting-offsets.timestamp > stopping-offsets.timestamp`.
+
+#### flinkboot-fluss
+- **Declare `flink-connector-base` in Compile Scope (#511)**: Moved `flink-connector-base` to `compile` scope in `flinkboot-fluss/pom.xml` to prevent runtime `NoClassDefFoundError` on `FutureCompletingBlockingQueue` in downstream jobs depending solely on `flinkboot-fluss`.
+- **Declare Transitive `jakarta.validation` Dependency in `com.flinkboot.fluss` (#490)**: Updated `jakarta.validation` to `requires transitive` in `flinkboot-fluss/src/main/java/module-info.java` so modular consumers can compile against exported validation-annotated APIs without an explicit `requires jakarta.validation;` directive.
+- **Apply `config.properties()` Last in `FlussSourceFactory` and `FlussSinkFactory` (#441)**: Moved `.setFlussConfig(...)` in `FlussSourceFactory.supplyBuilderFor` and `.setOptions(config.properties())` in `FlussSinkFactory.supplyBuilderFor` to the end of their respective builder chains so explicit Flinkboot configuration is applied first and the generic properties escape hatch behaves consistently with Kafka factories.
+
+---
+
 ## [0.6.0-2.3]
 
 > [!NOTE]

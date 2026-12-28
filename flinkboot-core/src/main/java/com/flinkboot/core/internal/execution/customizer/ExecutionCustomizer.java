@@ -36,7 +36,7 @@ public final class ExecutionCustomizer implements EnvironmentCustomizer {
     }
 
     private void applyRuntimeMode(ExecutionRuntimeMode runtimeMode) {
-        var mode = RuntimeExecutionMode.valueOf(runtimeMode.toString());
+        var mode = RuntimeExecutionMode.valueOf(runtimeMode.name());
         toConfigure.set(ExecutionOptions.RUNTIME_MODE, mode);
     }
 
@@ -52,6 +52,7 @@ public final class ExecutionCustomizer implements EnvironmentCustomizer {
         if (bufferTimeout.isNegative()) {
             toConfigure.set(ExecutionOptions.BUFFER_TIMEOUT_ENABLED, false);
         } else {
+            toConfigure.set(ExecutionOptions.BUFFER_TIMEOUT_ENABLED, true);
             toConfigure.set(ExecutionOptions.BUFFER_TIMEOUT, bufferTimeout);
         }
     }

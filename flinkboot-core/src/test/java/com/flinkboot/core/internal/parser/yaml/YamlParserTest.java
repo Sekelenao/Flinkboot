@@ -203,13 +203,10 @@ class YamlParserTest {
     @DisplayName("Parse")
     class Parse {
 
-        @ParameterizedTest
-        @ValueSource(strings = {
-            "name: \"Flink Job\"\nvalue: 42\n",
-            "NAME: \"Flink Job\"\nVALUE: 42\n"
-        })
-        @DisplayName("Should successfully parse YAML configuration with standard or case-insensitive properties")
-        void shouldParseYamlConfigurations(String yamlContent) {
+        @Test
+        @DisplayName("Should successfully parse YAML configuration with canonical property casing")
+        void shouldParseYamlConfiguration() {
+            var yamlContent = "name: \"Flink Job\"\nvalue: 42\n";
             var stream = new ByteArrayInputStream(yamlContent.getBytes(StandardCharsets.UTF_8));
             var parser = new YamlParser(STANDARD_FEATURES);
             parser.parse(stream);
@@ -850,6 +847,84 @@ class YamlParserTest {
             var stream = new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8));
             var exception = assertThrows(UnresolvedPropertyPlaceholderException.class, () -> parser.parse(stream));
             assertTrue(exception.getMessage().contains("UNDEFINED_SECRET"));
+        }
+    }
+
+    @Nested
+    @DisplayName("Case-Sensitive Keys")
+    class CaseSensitiveKeys {
+
+        @Test
+        @DisplayName("Should reject property keys with non-matching case during conversion")
+        void shouldRejectPropertyKeysWithNonMatchingCase() {
+            var yaml = "NAME: \"Flink Job\"\nVALUE: 42\n";
+            var parser = new YamlParser(STANDARD_FEATURES);
+            parser.parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+
+            assertThrows(YamlParsingException.class, () -> parser.convertTo(TestConfig.class));
+        }
+
+        @Test
+        @DisplayName("Should prevent bypassing permitOverride=false with differently cased property keys across parse calls")
+        void shouldRejectDifferentlyCasedOverrideAcrossParseCalls() {
+            var firstYaml = "name: \"BaseApp\"\nvalue: 42\n";
+            var secondYaml = "Name: \"OverrideApp\"\n";
+
+            var parser = new YamlParser(STANDARD_FEATURES);
+            parser.parse(new ByteArrayInputStream(firstYaml.getBytes(StandardCharsets.UTF_8)));
+            parser.parse(new ByteArrayInputStream(secondYaml.getBytes(StandardCharsets.UTF_8)));
+
+            assertThrows(YamlParsingException.class, () -> parser.convertTo(TestConfig.class));
+        }
+
+        @Test
+        @DisplayName("Should preserve case-distinct map entries in a single document when permitOverride is false")
+        void shouldPreserveCaseDistinctMapEntriesInSingleDocument() {
+            var yaml = "properties:\n" +
+                "  foo: \"lower\"\n" +
+                "  FOO: \"upper\"\n";
+
+            var parser = new YamlParser(STANDARD_FEATURES);
+            parser.parse(new ByteArrayInputStream(yaml.getBytes(StandardCharsets.UTF_8)));
+
+            var config = parser.convertTo(TestConfigWithMap.class);
+            assertAll(
+                () -> assertNotNull(config),
+                () -> assertEquals(Map.of("foo", "lower", "FOO", "upper"), config.properties())
+            );
+        }
+
+        @Test
+        @DisplayName("Should preserve case-distinct map entries across parse calls when permitOverride is true")
+        void shouldPreserveCaseDistinctMapEntriesAcrossParseCallsWhenOverridePermitted() {
+            var firstYaml = "properties:\n" +
+                "  foo: \"lower\"\n";
+            var secondYaml = "properties:\n" +
+                "  FOO: \"upper\"\n";
+
+            var features = ParserFeatures.builder().permitOverride(true).listMerging(false).build();
+            var parser = new YamlParser(features);
+            parser.parse(new ByteArrayInputStream(firstYaml.getBytes(StandardCharsets.UTF_8)));
+            parser.parse(new ByteArrayInputStream(secondYaml.getBytes(StandardCharsets.UTF_8)));
+
+            var config = parser.convertTo(TestConfigWithMap.class);
+            assertAll(
+                () -> assertNotNull(config),
+                () -> assertEquals(Map.of("foo", "lower", "FOO", "upper"), config.properties())
+            );
+        }
+    }
+
+    static final class TestConfigWithMap {
+        private final Map<String, String> properties;
+
+        @JsonCreator
+        public TestConfigWithMap(@JsonProperty("properties") Map<String, String> properties) {
+            this.properties = properties;
+        }
+
+        public Map<String, String> properties() {
+            return properties;
         }
     }
 
