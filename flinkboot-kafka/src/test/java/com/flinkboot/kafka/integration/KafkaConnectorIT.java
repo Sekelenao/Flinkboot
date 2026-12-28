@@ -39,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class KafkaConnectorIT {
 
     private static final String TOPIC = "flinkboot-it-events";
+    private static final String TOPIC_EXACTLY_ONCE = "flinkboot-it-exactly-once-events";
 
     @Container
     private static final KafkaContainer KAFKA = new KafkaContainer(KafkaTestImages.kafka());
@@ -141,6 +142,76 @@ class KafkaConnectorIT {
             () -> assertEquals("flinkboot-it-group", config.source().groupId().orElseThrow()),
             () -> assertEquals(3, consumed.size()),
             () -> assertEquals(Set.of("event-1", "event-2", "event-3"), new HashSet<>(consumed))
+        );
+    }
+
+    @Test
+    @DisplayName("Should produce and consume transactional records end-to-end with EXACTLY_ONCE delivery guarantee")
+    void shouldProduceAndConsumeRecordsExactlyOnce(@TempDir Path tempDir) throws Exception {
+        var bootstrapServers = KAFKA.getBootstrapServers();
+        try (var admin = AdminClient.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers))) {
+            admin.createTopics(List.of(new NewTopic(TOPIC_EXACTLY_ONCE, 1, (short) 1))).all().get(30, TimeUnit.SECONDS);
+        }
+
+        var configFile = tempDir.resolve("kafka-exactly-once-job.yaml");
+        var yaml = "job:\n"
+            + "  name: \"kafka-connector-exactly-once-it\"\n"
+            + "  environment:\n"
+            + "    execution:\n"
+            + "      parallelism: 1\n"
+            + "    checkpointing:\n"
+            + "      enabled: true\n"
+            + "      interval: \"PT0.5S\"\n"
+            + "      mode: \"EXACTLY_ONCE\"\n"
+            + "sink:\n"
+            + "  name: \"it-kafka-exactly-once-sink\"\n"
+            + "  bootstrap-servers:\n"
+            + "    - \"" + bootstrapServers + "\"\n"
+            + "  topic: \"" + TOPIC_EXACTLY_ONCE + "\"\n"
+            + "  delivery-guarantee: \"EXACTLY_ONCE\"\n"
+            + "  transactional-id-prefix: \"flinkboot-it-tx\"\n"
+            + "  properties:\n"
+            + "    acks: \"all\"\n"
+            + "    transaction.timeout.ms: \"60000\"\n"
+            + "source:\n"
+            + "  name: \"it-kafka-exactly-once-source\"\n"
+            + "  bootstrap-servers:\n"
+            + "    - \"" + bootstrapServers + "\"\n"
+            + "  group-id: \"flinkboot-it-exactly-once-group\"\n"
+            + "  client-id-prefix: \"it-eo-client\"\n"
+            + "  topics:\n"
+            + "    - \"" + TOPIC_EXACTLY_ONCE + "\"\n"
+            + "  starting-offsets:\n"
+            + "    strategy: \"EARLIEST\"\n"
+            + "  boundedness: \"BOUNDED\"\n"
+            + "  stopping-offsets:\n"
+            + "    strategy: \"LATEST\"\n"
+            + "  properties:\n"
+            + "    auto.offset.reset: \"earliest\"\n"
+            + "    isolation.level: \"read_committed\"\n";
+        Files.writeString(configFile, yaml);
+
+        var boot = Flinkboot.initialize("-flinkboot-configurations", "file:" + configFile);
+        var config = boot.configuration(KafkaJobConfig.class);
+
+        var producerEnv = boot.executionEnvironment(config.job());
+        var kafkaSink = KafkaSinkFactory.supplyFor(config.sink(), new SimpleStringSchema());
+        producerEnv.fromData("tx-event-1", "tx-event-2", "tx-event-3")
+            .sinkTo(kafkaSink)
+            .name(config.sink().name());
+        producerEnv.execute("kafka-exactly-once-producer-it");
+
+        var consumerEnv = boot.executionEnvironment(config.job());
+        var kafkaSource = KafkaSourceFactory.supplyFor(config.source(), new SimpleStringSchema());
+        var consumed = consumerEnv
+            .fromSource(kafkaSource, WatermarkStrategy.noWatermarks(), config.source().name())
+            .executeAndCollect("kafka-exactly-once-consumer-it", 10);
+
+        assertAll(
+            () -> assertEquals(KafkaDeliveryGuarantee.EXACTLY_ONCE, config.sink().deliveryGuarantee()),
+            () -> assertEquals("flinkboot-it-tx", config.sink().transactionalIdPrefix().orElseThrow()),
+            () -> assertEquals(3, consumed.size()),
+            () -> assertEquals(Set.of("tx-event-1", "tx-event-2", "tx-event-3"), new HashSet<>(consumed))
         );
     }
 }
