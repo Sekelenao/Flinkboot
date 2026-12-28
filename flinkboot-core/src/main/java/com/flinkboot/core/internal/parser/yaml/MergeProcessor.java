@@ -31,25 +31,34 @@ public final class MergeProcessor {
         }
     }
 
-    private void processTask(MergeTask task){
-        for (var entry: task.target().properties()){
+    private void processTask(MergeTask task) {
+        var rootNode = task.root();
+        for (var entry : task.target().properties()) {
             var key = entry.getKey();
             var newValue = entry.getValue();
-            var existingValue = task.root().get(key);
-            if (existingValue == null) {
-                task.root().set(key, placeholderResolver.resolve(newValue));
-            } else if (existingValue.isObject() && newValue.isObject()) {
-                tasks.push(new MergeTask(task.pathOf(key), (ObjectNode) existingValue, (ObjectNode) newValue));
-            } else if (existingValue.isArray() && newValue.isArray() && features.listMerging()) {
-                var existingArray = (ArrayNode) existingValue;
-                var newArray = (ArrayNode) newValue;
-                for (var elem : newArray) {
-                    existingArray.add(placeholderResolver.resolve(elem));
+            if (rootNode.has(key)) {
+                var existing = rootNode.get(key);
+                if (existing.isObject() && newValue.isObject()) {
+                    tasks.addLast(new MergeTask(task.pathOf(key), (ObjectNode) existing, (ObjectNode) newValue));
+                    continue;
                 }
-            } else if (features.permitOverride()) {
-                task.root().set(key, placeholderResolver.resolve(newValue));
+                if (existing.isArray() && newValue.isArray() && features.listMerging()) {
+                    var existingArray = (ArrayNode) existing;
+                    for (var elem : newValue) {
+                        existingArray.add(placeholderResolver.resolve(elem));
+                    }
+                    continue;
+                }
+                if (!features.permitOverride()) {
+                    throw new YamlParsingException("Overriding an existing value is forbidden: " + task.pathOf(key));
+                }
+            }
+            if (newValue.isObject()) {
+                var childNode = rootNode.objectNode();
+                rootNode.set(key, childNode);
+                tasks.addLast(new MergeTask(task.pathOf(key), childNode, (ObjectNode) newValue));
             } else {
-                throw new YamlParsingException("Overriding an existing value is forbidden: " + task.pathOf(key));
+                rootNode.set(key, placeholderResolver.resolve(newValue));
             }
         }
     }

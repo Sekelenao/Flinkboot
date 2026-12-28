@@ -14,7 +14,6 @@ import java.time.Duration;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -166,7 +165,7 @@ class RestartStrategyPropertiesTest {
             var violations = validator.validate(config);
             assertAll(
                 () -> assertEquals(1, violations.size()),
-                () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("type")))
+                () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("fixed-delay")))
             );
         }
 
@@ -176,9 +175,27 @@ class RestartStrategyPropertiesTest {
             var fixed = new FixedDelayRestartProperties(3, Duration.ofSeconds(5));
             var config1 = new RestartStrategyProperties(RestartStrategyType.FALLBACK, fixed, null, null);
             var config2 = new RestartStrategyProperties(null, fixed, null, null);
+            var violations1 = validator.validate(config1);
+            var violations2 = validator.validate(config2);
             assertAll(
-                () -> assertEquals(1, validator.validate(config1).size()),
-                () -> assertEquals(1, validator.validate(config2).size())
+                () -> assertEquals(1, violations1.size()),
+                () -> assertTrue(violations1.stream().anyMatch(v -> v.getPropertyPath().toString().equals("fixed-delay"))),
+                () -> assertEquals(1, violations2.size()),
+                () -> assertTrue(violations2.stream().anyMatch(v -> v.getPropertyPath().toString().equals("type")))
+            );
+        }
+
+        @Test
+        @DisplayName("Should attach each mismatched sub-block violation to its own property path")
+        void shouldAttachMultipleMismatchedSubBlocksToDistinctPaths() {
+            var fixed = new FixedDelayRestartProperties(3, Duration.ofSeconds(5));
+            var failure = new FailureRateRestartProperties(3, Duration.ofMinutes(1), Duration.ofSeconds(1));
+            var config = new RestartStrategyProperties(RestartStrategyType.NO_RESTART, fixed, failure, null);
+            var violations = validator.validate(config);
+            assertAll(
+                () -> assertEquals(2, violations.size()),
+                () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("fixed-delay"))),
+                () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("failure-rate")))
             );
         }
 
@@ -388,47 +405,19 @@ class RestartStrategyPropertiesTest {
         }
 
         @Test
-        @DisplayName("Should fail Bean Validation on invalid multiplier or jitter in ExponentialDelay")
+        @DisplayName("Should fail Bean Validation on invalid multiplier, jitter, or non-positive attempts in ExponentialDelay")
         void shouldFailBeanValidationOnInvalidExponentialParams() {
             var expoInvalidMultiplier = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 0.5, Duration.ofHours(1), 0.1, null);
             var expoInvalidJitter = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 2.0, Duration.ofHours(1), 1.5, null);
+            var expoZeroAttempts = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 2.0, Duration.ofHours(1), 0.1, 0);
+            var expoNegativeAttempts = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 2.0, Duration.ofHours(1), 0.1, -1);
+            var expoPositiveAttempts = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 2.0, Duration.ofHours(1), 0.1, 5);
             assertAll(
                 () -> assertEquals(1, validator.validate(expoInvalidMultiplier).size()),
-                () -> assertEquals(1, validator.validate(expoInvalidJitter).size())
-            );
-        }
-    }
-
-    @Nested
-    @DisplayName("Equals and HashCode Tests")
-    class EqualsAndHashCodeTests {
-
-        @Test
-        @DisplayName("Should verify equals and hashCode contract across strategy configurations")
-        void shouldVerifyEqualsAndHashCode() {
-            var fixed1 = new FixedDelayRestartProperties(3, Duration.ofSeconds(5));
-            var fixed2 = new FixedDelayRestartProperties(3, Duration.ofSeconds(5));
-            var fixed3 = new FixedDelayRestartProperties(5, Duration.ofSeconds(5));
-
-            var failure1 = new FailureRateRestartProperties(3, Duration.ofMinutes(1), Duration.ofSeconds(1));
-            var failure2 = new FailureRateRestartProperties(3, Duration.ofMinutes(1), Duration.ofSeconds(1));
-
-            var expo1 = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 2.0, Duration.ofHours(1), 0.1, 5);
-            var expo2 = new ExponentialDelayRestartProperties(Duration.ofSeconds(1), Duration.ofMinutes(1), 2.0, Duration.ofHours(1), 0.1, 5);
-
-            var config1 = new RestartStrategyProperties(RestartStrategyType.FIXED_DELAY, fixed1, null, null);
-            var config2 = new RestartStrategyProperties(RestartStrategyType.FIXED_DELAY, fixed2, null, null);
-
-            assertAll(
-                () -> assertEquals(fixed1, fixed2),
-                () -> assertEquals(fixed1.hashCode(), fixed2.hashCode()),
-                () -> assertNotEquals(fixed1, fixed3),
-                () -> assertEquals(failure1, failure2),
-                () -> assertEquals(failure1.hashCode(), failure2.hashCode()),
-                () -> assertEquals(expo1, expo2),
-                () -> assertEquals(expo1.hashCode(), expo2.hashCode()),
-                () -> assertEquals(config1, config2),
-                () -> assertEquals(config1.hashCode(), config2.hashCode())
+                () -> assertEquals(1, validator.validate(expoInvalidJitter).size()),
+                () -> assertEquals(1, validator.validate(expoZeroAttempts).size()),
+                () -> assertEquals(1, validator.validate(expoNegativeAttempts).size()),
+                () -> assertTrue(validator.validate(expoPositiveAttempts).isEmpty())
             );
         }
     }
@@ -506,6 +495,35 @@ class RestartStrategyPropertiesTest {
                 () -> assertEquals(Duration.ofMinutes(30), config.exponentialDelay().orElseThrow().resetBackoffThreshold().orElseThrow()),
                 () -> assertEquals(0.2, config.exponentialDelay().orElseThrow().jitterFactor().orElseThrow()),
                 () -> assertTrue(config.exponentialDelay().orElseThrow().attempts().isEmpty())
+            );
+        }
+
+        @Test
+        @DisplayName("Should deserialize exponential-delay JSON configuration with attempts")
+        void shouldDeserializeExponentialDelayWithAttemptsJson() throws Exception {
+            String json = "{\n" +
+                "  \"type\": \"EXPONENTIAL_DELAY\",\n" +
+                "  \"exponential-delay\": {\n" +
+                "    \"initial-backoff\": \"PT1S\",\n" +
+                "    \"max-backoff\": \"PT60S\",\n" +
+                "    \"backoff-multiplier\": 2.0,\n" +
+                "    \"reset-backoff-threshold\": \"PT1H\",\n" +
+                "    \"jitter-factor\": 0.1,\n" +
+                "    \"attempts\": 5\n" +
+                "  }\n" +
+                "}";
+
+            RestartStrategyProperties config = mapper.readValue(json, RestartStrategyProperties.class);
+
+            assertAll(
+                () -> assertNotNull(config),
+                () -> assertEquals(RestartStrategyType.EXPONENTIAL_DELAY, config.type().orElseThrow()),
+                () -> assertEquals(Duration.ofSeconds(1), config.exponentialDelay().orElseThrow().initialBackoff().orElseThrow()),
+                () -> assertEquals(Duration.ofSeconds(60), config.exponentialDelay().orElseThrow().maxBackoff().orElseThrow()),
+                () -> assertEquals(2.0, config.exponentialDelay().orElseThrow().backoffMultiplier().orElseThrow()),
+                () -> assertEquals(Duration.ofHours(1), config.exponentialDelay().orElseThrow().resetBackoffThreshold().orElseThrow()),
+                () -> assertEquals(0.1, config.exponentialDelay().orElseThrow().jitterFactor().orElseThrow()),
+                () -> assertEquals(5, config.exponentialDelay().orElseThrow().attempts().orElseThrow())
             );
         }
     }

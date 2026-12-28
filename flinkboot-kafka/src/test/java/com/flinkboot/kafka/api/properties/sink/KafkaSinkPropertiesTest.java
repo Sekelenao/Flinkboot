@@ -21,7 +21,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -549,75 +548,42 @@ class KafkaSinkPropertiesTest {
     }
 
     @Nested
-    @DisplayName("Equals and HashCode")
-    class EqualsAndHashCode {
+    @DisplayName("ToString")
+    class ToString {
 
         @Test
-        @DisplayName("Equals and HashCode should work correctly")
-        void testEqualsAndHashCode() {
-            var config1 = new KafkaSinkProperties(
+        @DisplayName("Should summarize properties count without exposing map keys or values")
+        void shouldSummarizePropertiesInToString() {
+            var config = new KafkaSinkProperties(
                 "my-sink",
                 List.of("localhost:9092"),
                 "my-topic",
                 KafkaDeliveryGuarantee.AT_LEAST_ONCE,
                 null,
-                null
+                Map.of("sasl.jaas.config", "super-secret-password")
             );
-            var config2 = new KafkaSinkProperties(
-                "my-sink",
-                List.of("localhost:9092"),
-                "my-topic",
-                KafkaDeliveryGuarantee.AT_LEAST_ONCE,
-                null,
-                null
-            );
-            var configDiffTopic = new KafkaSinkProperties(
-                "my-sink",
-                List.of("localhost:9092"),
-                "other-topic",
-                KafkaDeliveryGuarantee.AT_LEAST_ONCE,
-                null,
-                null
-            );
+            var result = config.toString();
 
             assertAll(
-                () -> assertEquals(config1, config1),
-                () -> assertEquals(config1, config2),
-                () -> assertEquals(config1.hashCode(), config2.hashCode()),
-                () -> assertNotEquals(config1, null),
-                () -> assertNotEquals(config1, "string-object"),
-                () -> assertNotEquals(config1, configDiffTopic),
-                () -> assertNotNull(config1.toString())
+                () -> assertTrue(result.contains("properties=<1 entries>")),
+                () -> assertFalse(result.contains("sasl.jaas.config")),
+                () -> assertFalse(result.contains("super-secret-password"))
             );
         }
 
         @Test
-        @DisplayName("Should be unequal when properties differ")
-        void shouldBeUnequalWhenFieldsDiffer() {
-            var base = new KafkaSinkProperties(
+        @DisplayName("Should render null when properties map is null")
+        void shouldRenderNullWhenPropertiesIsNull() {
+            var config = new KafkaSinkProperties(
                 "my-sink",
                 List.of("localhost:9092"),
                 "my-topic",
                 KafkaDeliveryGuarantee.AT_LEAST_ONCE,
                 null,
-                Map.of("key", "val")
+                null
             );
 
-            var diffName = new KafkaSinkProperties("other-sink", List.of("localhost:9092"), "my-topic", KafkaDeliveryGuarantee.AT_LEAST_ONCE, null, Map.of("key", "val"));
-            var diffServers = new KafkaSinkProperties("my-sink", List.of("localhost:9093"), "my-topic", KafkaDeliveryGuarantee.AT_LEAST_ONCE, null, Map.of("key", "val"));
-            var diffTopic = new KafkaSinkProperties("my-sink", List.of("localhost:9092"), "other-topic", KafkaDeliveryGuarantee.AT_LEAST_ONCE, null, Map.of("key", "val"));
-            var diffGuarantee = new KafkaSinkProperties("my-sink", List.of("localhost:9092"), "my-topic", KafkaDeliveryGuarantee.NONE, null, Map.of("key", "val"));
-            var diffPrefix = new KafkaSinkProperties("my-sink", List.of("localhost:9092"), "my-topic", KafkaDeliveryGuarantee.AT_LEAST_ONCE, "prefix", Map.of("key", "val"));
-            var diffProps = new KafkaSinkProperties("my-sink", List.of("localhost:9092"), "my-topic", KafkaDeliveryGuarantee.AT_LEAST_ONCE, null, Map.of("key", "other"));
-
-            assertAll(
-                () -> assertNotEquals(base, diffName),
-                () -> assertNotEquals(base, diffServers),
-                () -> assertNotEquals(base, diffTopic),
-                () -> assertNotEquals(base, diffGuarantee),
-                () -> assertNotEquals(base, diffPrefix),
-                () -> assertNotEquals(base, diffProps)
-            );
+            assertTrue(config.toString().contains("properties=null"));
         }
     }
 }

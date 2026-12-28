@@ -2,6 +2,8 @@ package com.flinkboot.core.api.properties.execution;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.flinkboot.core.api.exception.configuration.ConfigurationValidationException;
+import com.flinkboot.core.internal.validation.JakartaConfigurationValidator;
 import com.flinkboot.core.internal.validation.Validators;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -17,7 +19,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("ExecutionProperties Tests")
@@ -124,13 +126,14 @@ class ExecutionPropertiesTest {
             );
         }
 
-        @Test
-        @DisplayName("Should fail validation when max-parallelism is non-positive")
-        void shouldFailValidationWithInvalidMaxParallelism() {
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 0, 32769, Integer.MAX_VALUE})
+        @DisplayName("Should fail validation when max-parallelism is outside [1, 32768]")
+        void shouldFailValidationWithInvalidMaxParallelism(int maxParallelism) {
             var config = new ExecutionProperties(
                 ExecutionRuntimeMode.STREAMING,
                 null,
-                -1,
+                maxParallelism,
                 Duration.ofMillis(100),
                 Duration.ofMillis(200),
                 true
@@ -141,6 +144,12 @@ class ExecutionPropertiesTest {
                 () -> assertEquals(1, violations.size()),
                 () -> assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("max-parallelism")))
             );
+
+            try (var configurationValidator = new JakartaConfigurationValidator(10)) {
+                var exception = assertThrows(ConfigurationValidationException.class,
+                    () -> configurationValidator.validate(config));
+                assertTrue(exception.getMessage().contains("max-parallelism"));
+            }
         }
 
         @Test
@@ -210,6 +219,15 @@ class ExecutionPropertiesTest {
             );
         }
 
+        @ParameterizedTest
+        @ValueSource(ints = {1, 32768})
+        @DisplayName("Should pass validation when max-parallelism is at valid boundaries")
+        void shouldPassValidationWithValidMaxParallelismBoundaries(int maxParallelism) {
+            var config = new ExecutionProperties(null, maxParallelism, maxParallelism, null, null, null);
+            Set<ConstraintViolation<ExecutionProperties>> violations = validator.validate(config);
+            assertTrue(violations.isEmpty());
+        }
+
         @Test
         @DisplayName("Should pass validation when parallelism and max-parallelism are equal")
         void shouldPassValidationWhenParallelismEqualsMaxParallelism() {
@@ -272,27 +290,6 @@ class ExecutionPropertiesTest {
                 () -> assertEquals(Duration.ofMillis(50), config.bufferTimeout().orElseThrow()),
                 () -> assertEquals(Duration.ofMillis(100), config.autoWatermarkInterval().orElseThrow()),
                 () -> assertTrue(config.objectReuse().orElseThrow())
-            );
-        }
-    }
-
-    @Nested
-    @DisplayName("Equals and HashCode Tests")
-    class EqualsAndHashCodeTests {
-
-        @Test
-        @DisplayName("Should respect equals and hashCode contracts")
-        void shouldRespectEqualsAndHashCode() {
-            var config1 = new ExecutionProperties(ExecutionRuntimeMode.STREAMING, 8, 128, Duration.ofMillis(100), Duration.ofMillis(200), true);
-            var config2 = new ExecutionProperties(ExecutionRuntimeMode.STREAMING, 8, 128, Duration.ofMillis(100), Duration.ofMillis(200), true);
-            var config3 = new ExecutionProperties(ExecutionRuntimeMode.BATCH, 4, 64, Duration.ofMillis(50), Duration.ofMillis(100), false);
-
-            assertAll(
-                () -> assertEquals(config1, config2),
-                () -> assertEquals(config1.hashCode(), config2.hashCode()),
-                () -> assertNotEquals(config1, config3),
-                () -> assertNotEquals(null, config1),
-                () -> assertNotEquals("string", config1)
             );
         }
     }

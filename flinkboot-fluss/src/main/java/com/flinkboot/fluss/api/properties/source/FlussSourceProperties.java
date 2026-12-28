@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.flinkboot.core.api.validation.ValidatableProperties;
 import com.flinkboot.core.internal.annotation.Generated;
+import com.flinkboot.core.internal.properties.PropertiesSummary;
 import com.flinkboot.fluss.internal.validation.properties.source.FlussSourcePropertiesValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.constraints.NotBlank;
@@ -184,7 +185,7 @@ public final class FlussSourceProperties implements Serializable, ValidatablePro
             ", table='" + table + '\'' +
             ", startupMode=" + startupMode +
             ", startupTimestamp=" + startupTimestamp +
-            ", properties=" + properties +
+            ", properties=" + PropertiesSummary.summarize(properties) +
             '}';
     }
 }

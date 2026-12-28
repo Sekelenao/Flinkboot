@@ -2,6 +2,7 @@ package com.flinkboot.test.internal.pojo;
 
 import com.flinkboot.test.internal.pojo.handler.CompositeTypeHandler;
 import com.flinkboot.test.internal.pojo.handler.EitherTypeHandler;
+import com.flinkboot.test.internal.pojo.handler.GenericParametersTypeHandler;
 import com.flinkboot.test.internal.pojo.handler.GenericTypeHandler;
 import com.flinkboot.test.internal.pojo.handler.ListTypeHandler;
 import com.flinkboot.test.internal.pojo.handler.MapTypeHandler;
@@ -30,7 +31,8 @@ public final class PojoValidator {
         new MapTypeHandler(),
         new ObjectArrayTypeHandler(),
         new EitherTypeHandler(),
-        new CompositeTypeHandler()
+        new CompositeTypeHandler(),
+        new GenericParametersTypeHandler()
     );
 
     private final ArrayDeque<PojoValidationTask<?>> tasks = new ArrayDeque<>();

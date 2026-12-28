@@ -3,6 +3,7 @@ package com.flinkboot.fluss.api.properties.sink;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.flinkboot.core.internal.annotation.Generated;
+import com.flinkboot.core.internal.properties.PropertiesSummary;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -137,7 +138,7 @@ public final class FlussSinkProperties implements Serializable {
             ", bootstrapServers=" + bootstrapServers +
             ", database='" + database + '\'' +
             ", table='" + table + '\'' +
-            ", properties=" + properties +
+            ", properties=" + PropertiesSummary.summarize(properties) +
             '}';
     }
 }

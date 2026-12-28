@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.flinkboot.core.api.validation.ValidatableProperties;
 import com.flinkboot.core.internal.annotation.Generated;
+import com.flinkboot.core.internal.properties.PropertiesSummary;
 import com.flinkboot.kafka.internal.validation.properties.sink.KafkaSinkPropertiesValidator;
 import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.constraints.NotBlank;
@@ -164,7 +165,7 @@ public final class KafkaSinkProperties implements Serializable, ValidatablePrope
             ", topic='" + topic + '\'' +
             ", deliveryGuarantee=" + deliveryGuarantee +
             ", transactionalIdPrefix='" + transactionalIdPrefix + '\'' +
-            ", properties=" + properties +
+            ", properties=" + PropertiesSummary.summarize(properties) +
             '}';
     }
 }
